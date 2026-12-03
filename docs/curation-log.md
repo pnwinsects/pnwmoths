@@ -73,6 +73,60 @@ what made C-020 possible to reconstruct.
 
 ---
 
+## C-048 · 2026-11-30 · MPG's 2025 authority (author, year, and parentheses) replaces ours where the two differ
+
+**Source** [#465 comment](https://github.com/pnwinsects/pnwmoths/issues/465#issuecomment-7294168895),
+the curator's own words, answering the question in the [#465 issue body](https://github.com/pnwinsects/pnwmoths/issues/465)
+· **Status** Applied (142 authorities in `data/species.csv`, #465) · **Refines** C-046
+
+The question was "Should MPG's 2025 authority (author, year, and whether it is in parentheses) also
+be the default, replacing ours where the two differ?" His answer:
+
+> 1: yes
+
+As the question defined it, "yes" means we change ours to MPG's without asking him species by
+species, and he rules on any exception, as with names under C-046. Typing errors and blank
+authorities had already been corrected or filled from MPG in #469, which did not wait on this ruling.
+
+Applied by `npm run report:mpg-2025 -- --apply-authorities`. Two things it does not take from MPG:
+
+- **Initials.** MPG writes none, and the report already counts initials as style, not as a
+  difference. Where MPG names the same author as ours, our initials stay, so *Drasteria inepta*
+  "Hy. Edwards, 1881" becomes "(Hy. Edwards, 1881)", not "(Edwards, 1881)". Henry Edwards and
+  William Henry Edwards both named moths of our region, and the initials tell them apart.
+- **A species matched only through a synonym.** *Catocala cleopatra* is a name MPG does not hold;
+  MPG lists it under *C. faustina* (C-025), so MPG's "Strecker, 1873" is the authority of another
+  name. Ours, "Strecker, 1874", stays, and it is the one authority row the report still lists.
+
+Why it matters: these overwrite values entered by hand, which the additive-only rule for data
+normally forbids. The ruling is what permits it, so every change is listed here, with the authority it
+replaced.
+
+**Parentheses only (44).** *Acronicta cyanescens* Hampson, 1909 → (Hampson, 1909); *Acronicta funeralis* Grote & Robinson, 1866 → (Grote & Robinson, 1866); *Acronicta grisea* Walker, 1856 → (Walker, 1856); *Acronicta hasta* Guenée, 1852 → (Guenée, 1852); *Acronicta impleta* Walker, 1856 → (Walker, 1856); *Acronicta impressa* Walker, 1856 → (Walker, 1856); *Acronicta innotata* Guenée, 1852 → (Guenée, 1852); *Acronicta lepusculina* Guenée, 1852 → (Guenée, 1852); *Acronicta lupini* Grote, 1873 → (Grote, 1873); *Acronicta marmorata* Smith, 1897 → (Smith, 1897); *Acronicta perdita* Grote, 1874 → (Grote, 1874); *Acronicta quadrata* Grote, 1874 → (Grote, 1874); *Acronicta strigulata* Smith, 1897 → (Smith, 1897); *Apantesis eureka* Ferguson & Schmidt, 2007 → (Ferguson & Schmidt, 2007); *Apantesis margo* Schmidt, 2009 → (Schmidt, 2009); *Apantesis yukona* Schmidt, 2009 → (Schmidt, 2009); *Arctia parthenos* (Harris, 1850) → Harris, 1850; *Arctia yarrowii* (Stretch, 1873) → Stretch, 1873; *Brachylomia populi* Strecker, 1898 → (Strecker, 1898); *Caradrina meralis* (Morrison, 1875) → Morrison, 1875; *Caradrina montana* (Bremer, 1861) → Bremer, 1861; *Catocala californica* (Edwards, 1864) → Edwards, 1864; *Cecrita lunata* Hy. Edwards, 1884 → (Hy. Edwards, 1884); *Drasteria inepta* Hy. Edwards, 1881 → (Hy. Edwards, 1881); *Drasteria scrupulosa* Hy. Edwards, 1878 → (Hy. Edwards, 1878); *Euclidia cuspidea* Hübner, 1818 → (Hübner, 1818); *Hydraecia obliqua* Harvey, 1876 → (Harvey, 1876); *Hypena abalienalis* (Walker, 1859) → Walker, 1859; *Hypena bijugalis* (Walker, 1859) → Walker, 1859; *Hypena edictalis* (Walker, 1859) → Walker, 1859; *Ianassa pallida* (Strecker, 1899) → Strecker, 1899; *Idia aemula* (Hübner, 1814) → Hübner, 1814; *Macaria aemulataria* (Walker, 1861) → Walker, 1861; *Malacosoma disstria* (Hübner, 1820) → Hübner, 1820; *Orthosia transparens* Grote, 1882 → (Grote, 1882); *Pero mizon* (Rindge, 1955) → Rindge, 1955; *Plagiomimicus dimidiata* Grote, 1877 → (Grote, 1877); *Pseudothyatira cymatophoroides* Guenée, 1852 → (Guenée, 1852); *Stretchia prima* Smith, 1891 → (Smith, 1891); *Sympistis apep* (Troubridge, 2008) → Troubridge, 2008; *Syngrapha orophila* Hampson, 1908 → (Hampson, 1908); *Tetracis jubararia* (Hulst, 1886) → Hulst, 1886; *Tetracis pallulata* (Hulst, 1887) → Hulst, 1887; *Zale minerea* Guenée, 1852 → (Guenée, 1852).
+
+**Square brackets on the year only (36).** A bracketed year is the date printed on a work that
+appeared later. *Anarta edwardsii* (Smith, [1888]) → (Smith, 1888); *Anicla tepperi* (Smith, [1888]) → (Smith, 1888); *Antheraea polyphemus* (Cramer, 1776) → (Cramer, [1776]); *Anticlea vasiliata* Guenée, 1858 → Guenée, [1858]; *Campaea perlata* (Guenée, 1858) → (Guenée, [1858]); *Catocala unijuga* Walker, 1858 → Walker, [1858]; *Ceratomia amyntor* (Geyer, 1835) → (Geyer, [1835]); *Cisseps fulvicollis* (Hübner, 1818) → (Hübner, [1818]); *Euchlaena tigrinaria* (Guenée, 1858) → (Guenée, [1858]); *Euxoa aurulenta* (Smith, [1888]) → (Smith, 1888); *Euxoa bifasciata* (Smith, [1888]) → (Smith, 1888); *Euxoa brevipennis* (Smith, [1888]) → (Smith, 1888); *Euxoa extranea* (Smith, [1888]) → (Smith, 1888); *Euxoa flavicollis* (Smith, [1888]) → (Smith, 1888); *Euxoa medialis* (Smith, [1888]) → (Smith, 1888); *Euxoa oblongistigma* (Smith, [1888]) → (Smith, 1888); *Euxoa pallipennis* (Smith, [1888]) → (Smith, 1888); *Euxoa rufula* (Smith, [1888]) → (Smith, 1888); *Euxoa trifasciata* (Smith, [1888]) → (Smith, 1888); *Hadena variolata* (Smith, [1888]) → (Smith, 1888); *Hemithea aestivaria* (Hübner, 1799) → (Hübner, [1799]); *Lacinipolia rectilinea* (Smith, [1888]) → (Smith, 1888); *Lasionycta perplexa* (Smith, [1888]) → (Smith, 1888); *Macaria signaria* (Hübner, 1809) → (Hübner, [1809]); *Melanchra pulverulenta* (Smith, [1888]) → (Smith, 1888); *Metanema inatomaria* Guenée, 1858 → Guenée, [1858]; *Orthodes obscura* (Smith, [1888]) → (Smith, 1888); *Orthosia terminata* (Smith, [1888]) → (Smith, 1888); *Perigonica pectinata* (Smith, [1888]) → (Smith, 1888); *Phigalia titea* (Cramer, 1780) → (Cramer, [1780]); *Plagodis phlogosaria* (Guenée, 1858) → (Guenée, [1858]); *Pseudorthodes irrorata* (Smith, [1888]) → (Smith, 1888); *Sphinx chersis* (Hübner, 1823) → (Hübner, [1823]); *Sphinx vashti* Strecker, 1878 → Strecker, [1878]; *Striacosta albicosta* (Smith, [1888]) → (Smith, 1888); *Triphosa haesitata* (Guenée, 1858) → (Guenée, [1858]).
+
+**The year (34).** Most are Morrison's 1874 names, which MPG dates 1875, and the eight *Sympistis*
+of Troubridge & Crabo, whose year we wrote "(1999)" inside the parentheses. *Amphipyra glabella* (Morrison, 1874) → (Morrison, 1875); *Apantesis arizoniensis* (Stretch, [1874]) → (Stretch, 1873); *Apantesis blakei* (Grote, 1864) → (Grote, 1865); *Catocala ophelia* H. Edwards, 1881 → H. Edwards, 1880; *Chrysodeixis chalcites* (Esper, 1789) → (Esper, [1798]); *Chytolita morbidalis* (Guenée, 1852) → (Guenée, 1854); *Coelodasys conspecta* (Edwards, 1874) → (Edwards, 1875); *Cycnia oregonensis* (Stretch, 1873) → (Stretch, [1874]); *Darapsa choerilus* (Cramer, [1780]) → (Cramer, [1779]); *Eurois astricta* Morrison, 1874 → Morrison, 1875; *Euxoa bochus* (Morrison, 1874) → (Morrison, 1875); *Euxoa intrita* (Morrison, 1874) → (Morrison, 1875); *Euxoa plagigera* (Morrison, 1874) → (Morrison, 1875); *Heliothis proruptus* Grote, 1875 → Grote, 1873; *Lacinipolia olivacea* (Morrison, 1874) → (Morrison, 1875); *Litholomia napaea* (Morrison, 1874) → (Morrison, 1875); *Macrochilo bivittata* (Grote, 1876) → (Grote, 1877); *Nematocampa resistaria* (Herrich-Schäffer, [1855]) → (Herrich-Schäffer, [1856]); *Nycteola columbiana* (H. Edwards, 1873) → (H. Edwards, [1874]); *Parabagrotis exsertistigma* (Morrison, 1874) → (Morrison, 1875); *Pseudohermonassa tenuicula* (Morrison, 1874) → (Morrison, 1875); *Sympistis chalybdis* (Troubridge & Crabo, (1999)) → (Troubridge & Crabo, 1998); *Sympistis coprocolor* (Troubridge & Crabo, (1999)) → (Troubridge & Crabo, 1998); *Sympistis goedeni* (Troubridge & Crabo, (1999)) → (Troubridge & Crabo, 1998); *Sympistis greyi* (Troubridge & Crabo, (1999)) → (Troubridge & Crabo, 1998); *Sympistis parvacana* (Troubridge & Crabo, (1999)) → (Troubridge & Crabo, 1998); *Sympistis satanella* (Troubridge & Crabo, (1999)) → (Troubridge & Crabo, 1998); *Sympistis saxatilis* (Troubridge & Crabo, (1999)) → (Troubridge & Crabo, 1998); *Sympistis tartarea* (Troubridge & Crabo, (1999)) → (Troubridge & Crabo, 1998); *Tetracis pallidata* Ferris, 2009 → Ferris, 2010; *Trichopolia incincta* (Morrison, 1874) → (Morrison, 1875); *Xestia atrata* (Morrison, 1874) → (Morrison, 1875); *Xestia perquiritata* (Morrison, 1874) → (Morrison, 1875); *Zanclognatha jacchusalis* (Walker, 1857) → (Walker, 1859).
+
+**MPG cites the work more fully (16).** MPG names the book a description appeared in, or gives
+both the printed year in brackets and the year of publication. *Anhimella contrahens* (Walker, 1860) → (Walker, in: d'Urban, 1860); *Anticlea multiferata* (Walker, 1863) → (Walker, [1863] 1862); *Aspitates orciferaria* (Walker, [1863]) → (Walker, [1863] 1862); *Caripeta angustiorata* Walker, 1863 → Walker, [1863] 1862; *Caripeta divisata* Walker, 1863 → Walker, [1863] 1862; *Cladara atroliturata* (Walker, [1863]) → (Walker, [1863] 1862); *Cladara limitaria* (Walker, 1860) → (Walker, in: d'Urban, 1861); *Escaria clauda* Grote, 1883 → Grote, [1883] 1882; *Hypena palparia* (Walker, 1861) → (Walker, in: d'Urban, 1861); *Lycia ursaria* (Walker, 1860) → (Walker, in: d'Urban, 1860); *Mesothea incertata* (Walker, [1863]) → (Walker, [1863] 1862); *Mycterophora inexplicata* Walker, 1866 → (Walker, [1863] 1862); *Panthea acronyctoides* (Walker, 1861) → (Walker, in: d'Urban, 1861); *Plagiomimicus expallidus* Grote, 1883 → Grote, [1883] 1882; *Protitame virginalis* (Hulst, 1900) → (Hulst, [1901] 1900); *Scopula junctaria* (Walker, 1861) → (Walker, in: d'Urban, 1861).
+
+**The spelling of the author (2).** MPG writes Neumoegen where we wrote Neumögen.
+*Notodonta manitou* Neumögen & Dyar, 1893 → Neumoegen & Dyar, 1893; *Nycteola cinereana* Neumögen & Dyar, 1893 → Neumoegen & Dyar, 1893.
+
+**Another author (10).** *Catocala hermia* Strecker, 1874 → Edwards, 1880; *Clostera multnoma* (Hy. Edwards, 1885) → (Dyar, 1892); *Drasteria pallescens* (Behr, 1870) → (Grote & Robinson, 1866); *Hypenodes sombrus* (Smith, 1908) → Ferguson, 1954; *Lasionycta subfuscula* (Gibson, 1920) → (Grote, 1874); *Melipotis jucunda* Walker, [1858] → Hübner, 1818; *Mycterophora longipalpata* (Walker, [1863]) → Hulst, 1896; *Sympistis zetterstedtii* (Aurivillius, 1890) → (Staudinger, 1857); *Tesagrotis amia* (Dyar, 1903) → (Grote, 1878).
+*Idia concisa* "Undescribed, see Lafontaine & Schmidt 2010" → "(not Walker, 1860)". Both say the same
+thing: the moth we call *Idia concisa* is not the species Walker described under that name. MPG
+writes it as a misapplied name usually is, and the page now shows "*Idia concisa* (not Walker, 1860)".
+
+**What changed** — `authority` in `data/species.csv`; the `authority` rows of
+`data/mpg-2025-differences.csv`, except *Catocala cleopatra*'s.
+
+---
+
+
 ## C-047 · 2026-09-13 · Checklist numbers follow MPG where it has renumbered a species, and an old number that has passed to another species is flagged
 
 **Source** [#290 comment](https://github.com/pnwinsects/pnwmoths/issues/290#issuecomment-5655333160)
@@ -132,7 +186,7 @@ the curator's own words, answering the question in the [#418 issue body](https:/
 reported — [ADR 0061](adr/0061-mpg-2025-list-kept-beside-2023.md)); Applied (checklist order and
 `noc_id` from the 2025 list — #290, C-047); Applied (18 genus moves, 75 subfamily and tribe changes across 65 genera, and the
 seven species C-041 held — #279; *Perizoma* (C-043) and *Lampropteryx* (C-041) keep their tribes) ·
-**Refines** C-026, C-039, C-047
+**Refines** C-026, C-039, C-047 · **Refined by** C-048
 
 The question was "Should MPG's 2025 update be the site's default authority for species names,
 checklist numbers, and genus, subfamily and tribe placement?" His answer:
