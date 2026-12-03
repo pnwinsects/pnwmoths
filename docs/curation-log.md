@@ -73,6 +73,41 @@ what made C-020 possible to reconstruct.
 
 ---
 
+## C-049 · 2026-12-03 · Fifteen links to MPG are changed to open the page for the species they sit on
+
+**Source** [#471 comment](https://github.com/pnwinsects/pnwmoths/issues/471#issuecomment-7389791630),
+the curator's own words, answering the question in the
+[#471 comment that listed the links](https://github.com/pnwinsects/pnwmoths/issues/471#issuecomment-7365704929)
+· **Status** Applied (#471)
+
+The question was "Should we change these 15 links as listed?" His answer:
+
+> 1: yes
+
+We checked all 1,326 links from species pages to Moth Photographers Group (MPG) against MPG's 2023
+checklist, then opened each page that disagreed to see which species it shows. Ten of the links opened
+another species' page, and five opened a number for which MPG has no page.
+
+Why it matters: these links came from the legacy site, and the additive-only rule for data normally
+forbids overwriting them. The ruling is what permits it. Some of the wrong links kept the number of
+the species ours was split from (*Clemensia umbrata* pointed at *C. albata*); a later split can do
+the same to a link that is right today.
+
+Each change, as MPG's Hodges number before → after:
+
+- **Another species' page (10).** *Clemensia umbrata* 8098 → 8098.2; *Apamea acera* 9347 → 9338;
+  *Caradrina montana* 9657 → 9656; *Digrammia napensis* 6365 → 6366; *Digrammia cinereola*
+  6387.1 → 6363.2; *Parabagrotis insularis* 11047.2 → 11048 and *Parabagrotis sulinaris*
+  11048 → 11047.2 (the two were swapped); *Plagiomimicus yakama* 9755 → 9755.2 (MPG's *Polenta
+  yakama*); *Proserpinus lucidus* 7876 → 7872; *Tarache acerba* 10269.1 → 9155.
+- **No page at MPG (5).** *Chytolita morbidalis* 8356 → 8355; *Hydraecia medialis* 9510 → 9511;
+  *Zanclognatha jacchusalis* 8354 → 8353; *Anarta inconcinna* 10226 → 10252; *Hydriomena
+  furcata* 7257h → 7257.
+
+**What changed** — the `mpg` rows for these 15 species in `data/species-links.csv`.
+
+---
+
 ## C-048 · 2026-11-30 · MPG's 2025 authority (author, year, and parentheses) replaces ours where the two differ
 
 **Source** [#465 comment](https://github.com/pnwinsects/pnwmoths/issues/465#issuecomment-7294168895),
