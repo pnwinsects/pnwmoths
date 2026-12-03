@@ -1,5 +1,5 @@
 id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,epithet_quoted,tribe
-1365,Apantesis,arizoniensis,,93-0277,"(Stretch, [1874])",Erebidae,apantesis-behrii|apantesis-nevadensis,Arctiinae,,Arctiini
+1365,Apantesis,arizoniensis,,93-0277,"(Stretch, 1873)",Erebidae,apantesis-behrii|apantesis-nevadensis,Arctiinae,,Arctiini
 1366,Cosmia,elisae,,93-2671,"Lafontaine & Troubridge, 2003",Noctuidae,cosmia-praeacuta|eremobina-claudens|xestia-perquiritata,Noctuinae,,Xylenini
 1367,Agrotis,obliqua,,93-3522,"(Smith, 1903)",Noctuidae,agrotis-antica|agrotis-vancouverensis,Noctuinae,,Noctuini
 1368,Sympistis,heliophila,,93-1930,"(Paykull, 1793)",Noctuidae,sympistis-zetterstedtii|anarta-nigrolunata|xestia-bryanti,Oncocnemidinae,,
@@ -8,7 +8,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1372,Papestra,quadrata,,93-2892,"(Smith, 1891)",Noctuidae,lacanobia-grandis|mniotype-tenera,Noctuinae,,Hadenini
 1373,Lacinipolia,quadrilineata,,93-3075,"(Grote, 1873)",Noctuidae,lacinipolia-comis|lacinipolia-bucketti,Noctuinae,,Eriopygini
 1374,Schinia,biundulata,,93-2070,"Smith, 1891",Noctuidae,schinia-sexplagiata,Heliothinae,,
-1375,Euxoa,oblongistigma,,93-3444,"(Smith, [1888])",Noctuidae,euxoa-agema|euxoa-quadridentata|euxoa-olivalis,Noctuinae,,Noctuini
+1375,Euxoa,oblongistigma,,93-3444,"(Smith, 1888)",Noctuidae,euxoa-agema|euxoa-quadridentata|euxoa-olivalis,Noctuinae,,Noctuini
 1376,Arctia,virginalis,Ranchman's Tiger Moth,93-0289,"(Boisduval, 1852)",Erebidae,arctia-parthenos,Arctiinae,,Arctiini
 1377,Lasionycta,secedens,,93-2970,"(Walker, [1858])",Noctuidae,lasionycta-illima|lasionycta-leucocycla|lasionycta-taigata,Noctuinae,,Eriopygini
 1378,Sympistis,sandaraca,,93-1866,"(Buckett & Bauer, 1967)",Noctuidae,sympistis-hayesi,Oncocnemidinae,,
@@ -42,7 +42,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1407,Apantesis,complicata,,93-0273,"(Walker, 1865)",Erebidae,apantesis-ornata,Arctiinae,,Arctiini
 1408,Lophocampa,argentata,Silver-spotted Tiger Moth,93-0368,"(Packard, 1864)",Erebidae,lophocampa-maculata,Arctiinae,,Arctiini
 1409,Euxoa,lewisi,,93-3336,"(Grote, 1873)",Noctuidae,euxoa-divergens|euxoa-trifasciata|euxoa-excogita,Noctuinae,,Noctuini
-1410,Zale,minerea,Colorful Zale Moth,93-1032,"Guenée, 1852",Erebidae,zale-lunata,Erebinae,,Omopterini
+1410,Zale,minerea,Colorful Zale Moth,93-1032,"(Guenée, 1852)",Erebidae,zale-lunata,Erebinae,,Omopterini
 1411,Hyppa,indistincta,,93-2668,"Smith, 1894",Noctuidae,hyppa-brunneicrista|hyppa-contrasta,Noctuinae,,Xylenini
 1412,Euxoa,manitobana,,93-3478,"McDunnough, 1925",Noctuidae,euxoa-perolivalis|euxoa-ridingsiana|euxoa-aberrans,Noctuinae,,Noctuini
 1413,Euxoa,aberrans,,93-3475,"McDunnough, 1932",Noctuidae,euxoa-manitobana|euxoa-tessellata|euxoa-pleuritica,Noctuinae,,Noctuini
@@ -50,12 +50,12 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1415,Sunira,verberata,Battered Sallow Moth,93-2618,"(Smith, 1904)",Noctuidae,agrochola-purpurea|sunira-bicolorago|anathix-puta,Noctuinae,,Xylenini
 1416,Apantesis,parthenice,Parthenice Tiger Moth,93-0246,"(Wm. Kirby, 1837)",Erebidae,apantesis-doris|apantesis-virgo,Arctiinae,,Arctiini
 1417,Richia,parentalis,,93-3264,"(Grote, 1879)",Noctuidae,anicla-exuberans,Noctuinae,,Noctuini
-1418,Idia,aemula,Common Idia Moth,93-0471,"(Hübner, 1814)",Erebidae,idia-americalis|idia-suffusalis|idia-concisa,Herminiinae,,
-1419,Ceratomia,amyntor,Elm Sphinx Moth,MONA 7786,"(Geyer, 1835)",Sphingidae,ceratomia-undulosa,Sphinginae,,Sphingini
+1418,Idia,aemula,Common Idia Moth,93-0471,"Hübner, 1814",Erebidae,idia-americalis|idia-suffusalis|idia-concisa,Herminiinae,,
+1419,Ceratomia,amyntor,Elm Sphinx Moth,MONA 7786,"(Geyer, [1835])",Sphingidae,ceratomia-undulosa,Sphinginae,,Sphingini
 1420,Apamea,cinefacta,,93-2318,"(Grote, 1881)",Noctuidae,anarta-crotchii|apamea-commoda|anarta-fusculenta|apamea-spaldingi,Noctuinae,,Apameini
-1421,Parabagrotis,exsertistigma,,93-3646,"(Morrison, 1874)",Noctuidae,parabagrotis-formalis,Noctuinae,,Noctuini
+1421,Parabagrotis,exsertistigma,,93-3646,"(Morrison, 1875)",Noctuidae,parabagrotis-formalis,Noctuinae,,Noctuini
 1422,Drasteria,parallela,,93-0903.1,"Crabo & Mustelin, 2013",Erebidae,drasteria-divergens,Erebinae,,Melipotini
-1423,Sympistis,apep,,93-1806,"(Troubridge, 2008)",Noctuidae,sympistis-tenuifascia|sympistis-satanella,Oncocnemidinae,,
+1423,Sympistis,apep,,93-1806,"Troubridge, 2008",Noctuidae,sympistis-tenuifascia|sympistis-satanella,Oncocnemidinae,,
 1424,Anhimella,perbrunnea,,93-3085,"(Grote, 1879)",Noctuidae,pseudorthodes-irrorata|anhimella-contrahens,Noctuinae,,Eriopygini
 1425,Syngrapha,abstrusa,,93-1224,"Eichlin & Cunningham, 1978",Noctuidae,syngrapha-angulidens|syngrapha-alias|syngrapha-octoscripta,Plusiinae,,Plusiini
 1426,Hypocoena,basistriga,,93-2428,"(McDunnough, 1933)",Noctuidae,hypocoena-rufostrigata|hypocoena-inquinata,Noctuinae,,Apameini
@@ -72,9 +72,9 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1437,Euxoa,idahoensis,,93-3435,"(Grote, 1878)",Noctuidae,euxoa-furtivus|euxoa-castanea|euxoa-costata|euxoa-absona,Noctuinae,,Noctuini
 1438,Euthyatira,lorata,,MONA 6239,"(Grote, 1881)",Drepanidae,euthyatira-pudens,Thyatirinae,,Macrothyatirini
 1439,Heliolonche,modicella,,93-2184,"Grote, 1873",Noctuidae,heliolonche-pictipennis,Heliothinae,,
-1440,Acronicta,innotata,Unmarked Dagger Moth,93-1434.7,"Guenée, 1852",Noctuidae,acronicta-vulpina,Acronictinae,,
+1440,Acronicta,innotata,Unmarked Dagger Moth,93-1434.7,"(Guenée, 1852)",Noctuidae,acronicta-vulpina,Acronictinae,,
 1441,Sphinx,perelegans,Elegant Sphinx Moth,MONA 7805,"Hy. Edwards, 1874",Sphingidae,sphinx-vashti|sphinx-chersis,Sphinginae,,Sphingini
-1442,Melipotis,jucunda,Merry Melipotis Moth,93-0878,"Walker, [1858]",Erebidae,drasteria-pallescens,Erebinae,,Melipotini
+1442,Melipotis,jucunda,Merry Melipotis Moth,93-0878,"Hübner, 1818",Erebidae,drasteria-pallescens,Erebinae,,Melipotini
 1443,Lasionycta,impingens,,93-3010,"(Walker, 1857)",Noctuidae,lasionycta-leucocycla,Noctuinae,,Eriopygini
 1444,Euxoa,cana,,93-3388,"Lafontaine, 1975",Noctuidae,euxoa-punctigera|euxoa-olivia|euxoa-satiens,Noctuinae,,Noctuini
 1445,Sympistis,pudorata,,93-1869,"(Smith, 1893)",Noctuidae,,Oncocnemidinae,,
@@ -84,19 +84,19 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1449,Psammopolia,wyatti,,93-3012,"(Barnes & Benjamin, 1926)",Noctuidae,psammopolia-arietis,Noctuinae,,Eriopygini
 1450,Sympistis,seth,,93-1846,"Troubridge, 2008",Noctuidae,sympistis-incubus|sympistis-tartarea|sympistis-simplex|sympistis-sesmu|sympistis-augustus,Oncocnemidinae,,
 1453,Euxoa,hollemani,,93-3401,"(Grote, 1874)",Noctuidae,euxoa-subandera|euxoa-nevada,Noctuinae,,Noctuini
-1454,Pseudorthodes,irrorata,,93-3132,"(Smith, [1888])",Noctuidae,pseudorthodes-puerilis|anhimella-perbrunnea,Noctuinae,,Eriopygini
+1454,Pseudorthodes,irrorata,,93-3132,"(Smith, 1888)",Noctuidae,pseudorthodes-puerilis|anhimella-perbrunnea,Noctuinae,,Eriopygini
 1455,Agrotis,ruta,,93-3510,"(Eversmann, 1851)",Noctuidae,xestia-ursae,Noctuinae,,Noctuini
 1456,Hemileuca,nuttalli,Nuttall's Sheep Moth,MONA 7743,"(Strecker, 1875)",Saturniidae,hemileuca-hera|hemileuca-eglanterina,Hemileucinae,,Hemileucini
 1457,Lithophane,amanda,,93-2544,"(Smith, 1900)",Noctuidae,lithophane-petulca|lithophane-innominata,Noctuinae,,Xylenini
 1458,Spaelotis,bicava,,93-3555,"Lafontaine, 1998",Noctuidae,spaelotis-clandestina|spaelotis-unicava|spaelotis-havilae|spaelotis-velicava,Noctuinae,,Noctuini
-1459,Acronicta,impleta,Yellow-haired Dagger Moth,93-1474,"Walker, 1856",Noctuidae,acronicta-insita|acronicta-impressa,Acronictinae,,
-1460,Mycterophora,longipalpata,Long-palped Mycterophora Moth,93-0676,"(Walker, [1863])",Erebidae,mycterophora-inexplicata|mycterophora-rubricans|mycterophora-monticola,Boletobiinae,,Boletobiini
+1459,Acronicta,impleta,Yellow-haired Dagger Moth,93-1474,"(Walker, 1856)",Noctuidae,acronicta-insita|acronicta-impressa,Acronictinae,,
+1460,Mycterophora,longipalpata,Long-palped Mycterophora Moth,93-0676,"Hulst, 1896",Erebidae,mycterophora-inexplicata|mycterophora-rubricans|mycterophora-monticola,Boletobiinae,,Boletobiini
 1461,Resapamea,venosa,,93-2366,"(Smith, 1903)",Noctuidae,resapamea-passer,Noctuinae,,Apameini
-1462,Acronicta,funeralis,Funerary Dagger Moth,93-1419.71,"Grote & Robinson, 1866",Noctuidae,acronicta-mansueta|raphia-frater,Acronictinae,,
-1463,Nycteola,cinereana,,93-1144,"Neumögen & Dyar, 1893",Nolidae,nycteola-frigidana|nycteola-columbiana,Chloephorinae,,Sarrothripini
+1462,Acronicta,funeralis,Funerary Dagger Moth,93-1419.71,"(Grote & Robinson, 1866)",Noctuidae,acronicta-mansueta|raphia-frater,Acronictinae,,
+1463,Nycteola,cinereana,,93-1144,"Neumoegen & Dyar, 1893",Nolidae,nycteola-frigidana|nycteola-columbiana,Chloephorinae,,Sarrothripini
 1464,Malacosoma,californica,Western Tent Caterpillar Moth,MONA 7702,"(Packard, 1864)",Lasiocampidae,malacosoma-constricta|malacosoma-disstria,Malacosominae,,
-1465,Acronicta,impressa,Impressed Dagger Moth,93-1477,"Walker, 1856",Noctuidae,acronicta-lupini|acronicta-perdita|acronicta-impleta,Acronictinae,,
-1466,Acronicta,lupini,,93-1489,"Grote, 1873",Noctuidae,acronicta-impressa,Acronictinae,,
+1465,Acronicta,impressa,Impressed Dagger Moth,93-1477,"(Walker, 1856)",Noctuidae,acronicta-lupini|acronicta-perdita|acronicta-impleta,Acronictinae,,
+1466,Acronicta,lupini,,93-1489,"(Grote, 1873)",Noctuidae,acronicta-impressa,Acronictinae,,
 1467,Resapamea,enargia,,93-2367,"(Barnes & Benjamin, 1926)",Noctuidae,resapamea-passer|resapamea-innota,Noctuinae,,Apameini
 1468,Lithophane,petulca,Wanton Pinion Moth,93-2536,"Grote, 1874",Noctuidae,lithophane-amanda,Noctuinae,,Xylenini
 1469,Protogygia,lagena,,93-3293,"(Grote, 1875)",Noctuidae,protogygia-comstocki|protogygia-enalaga|protogygia-postera,Noctuinae,,Noctuini
@@ -113,23 +113,23 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1480,Drasteria,mirifica,,93-0888,"(Hy. Edwards, 1878)",Erebidae,drasteria-hastingsii,Erebinae,,Melipotini
 1481,Cucullia,basipuncta,,93-1531,"(Barnes & McDunnough, 1918)",Noctuidae,cucullia-mcdunnoughi,Cuculliinae,,
 1482,Clostera,apicalis,,93-0009,"(Walker, 1855)",Notodontidae,clostera-paraphora|clostera-multnoma|clostera-strigosa,Pygaerinae,1,
-1483,Cisseps,fulvicollis,Yellow-collared Scape Moth,93-0440,"(Hübner, 1818)",Erebidae,ctenucha-rubroscapus,Arctiinae,,Arctiini
+1483,Cisseps,fulvicollis,Yellow-collared Scape Moth,93-0440,"(Hübner, [1818])",Erebidae,ctenucha-rubroscapus,Arctiinae,,Arctiini
 1484,Xylena,cineritia,Gray Swordgrass Moth,93-2522,"(Grote, 1875)",Noctuidae,xylena-curvimacula|xylena-thoracica,Noctuinae,,Xylenini
 1485,Agrochola,purpurea,,93-2613,"(Grote, 1874)",Noctuidae,sunira-verberata|anathix-puta,Noctuinae,,Xylenini
-1486,Sympistis,parvacana,,93-1809,"(Troubridge & Crabo, (1999))",Noctuidae,sympistis-satanella,Oncocnemidinae,,
+1486,Sympistis,parvacana,,93-1809,"(Troubridge & Crabo, 1998)",Noctuidae,sympistis-satanella,Oncocnemidinae,,
 1487,Lithophane,atara,,93-2556,"(Smith, 1909)",Noctuidae,lithophane-thaxteri|lithophane-jeffreyi|lithophane-ponderosa,Noctuinae,,Xylenini
 1488,Macronoctua,onusta,Iris Borer Moth,93-2442,"Grote, 1874",Noctuidae,resapamea-passer,Noctuinae,,Apameini
 1489,Cucullia,eulepis,,93-1529,"(Grote, 1876)",Noctuidae,cucullia-mcdunnoughi,Cuculliinae,,
 1490,Agrotis,ipsilon,Ipsilon Dart Moth,93-3528,"(Hufnagel, 1766)",Noctuidae,peridroma-saucia,Noctuinae,,Noctuini
 1491,Schinia,deserticola,,93-2086,"Barnes & McDunnough, 1916",Noctuidae,protoschinia-nuchalis|schinia-crotchii,Heliothinae,,
-1492,Euxoa,plagigera,,93-3396,"(Morrison, 1874)",Noctuidae,aseptis-characta|euxoa-tessellata,Noctuinae,,Noctuini
+1492,Euxoa,plagigera,,93-3396,"(Morrison, 1875)",Noctuidae,aseptis-characta|euxoa-tessellata,Noctuinae,,Noctuini
 1493,Homorthodes,communis,Alder Quaker Moth,93-3090,"(Dyar, 1904)",Noctuidae,homorthodes-fractura|abagrotis-trigona,Noctuinae,,Eriopygini
 1494,Sutyna,privata,,93-2707,"(Walker, 1857)",Noctuidae,fishia-yosemitae|andropolia-diversilineata|xylotype-arcadia,Noctuinae,,Xylenini
 1495,Apantesis,behrii,,93-0260,"(Stretch, 1872)",Erebidae,apantesis-nevadensis|apantesis-arizoniensis,Arctiinae,,Arctiini
 1496,Apamea,spaldingi,Spalding's Quaker Moth,93-2317,"(Smith, 1909)",Noctuidae,apamea-unita|apamea-cinefacta,Noctuinae,,Apameini
 1497,Nycteola,frigidana,Frigid Owlet Moth,93-1142,"(Walker, 1863)",Nolidae,nycteola-cinereana|nycteola-columbiana,Chloephorinae,,Sarrothripini
 1498,Lithophane,contenta,,93-2572,"Grote, 1880",Noctuidae,lithophane-boogeri,Noctuinae,,Xylenini
-1499,Acronicta,lepusculina,Cottonwood Dagger Moth,93-1425,"Guenée, 1852",Noctuidae,acronicta-vulpina,Acronictinae,,
+1499,Acronicta,lepusculina,Cottonwood Dagger Moth,93-1425,"(Guenée, 1852)",Noctuidae,acronicta-vulpina,Acronictinae,,
 1500,Pachysphinx,occidentalis,Western Poplar Sphinx Moth,MONA 7829,"(Hy. Edwards, 1875)",Sphingidae,pachysphinx-modesta,Smerinthinae,,Smerinthini
 1501,Apamea,burgessi,,93-2339,"(Morrison, 1874)",Noctuidae,apamea-longula|fishia-connecta|lacanobia-subjuncta|fishia-discors,Noctuinae,,Apameini
 1502,Sympistis,major,,93-1878,"(Grote, 1881)",Noctuidae,sympistis-poliochroa|catabena-lineolata|sympistis-chandleri|sympistis-astrigata,Oncocnemidinae,,
@@ -137,9 +137,9 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1504,Brachylomia,obscurifascia,,93-2658,"Troubridge & Lafontaine, 2007",Noctuidae,brachylomia-discolor|brachylomia-sierra,Noctuinae,,Xylenini
 1505,Arctia,opulenta,,93-0291,"(Edwards, 1881)",Erebidae,arctia-caja,Arctiinae,,Arctiini
 1506,Agrotis,vetusta,Old Man Dart Moth,93-3506,"(Walker, 1856)",Noctuidae,euxoa-catenula,Noctuinae,,Noctuini
-1507,Lasionycta,subfuscula,,93-2991,"(Gibson, 1920)",Noctuidae,lasionycta-perplexella|lasionycta-perplexa,Noctuinae,,Eriopygini
+1507,Lasionycta,subfuscula,,93-2991,"(Grote, 1874)",Noctuidae,lasionycta-perplexella|lasionycta-perplexa,Noctuinae,,Eriopygini
 1508,Euxoa,cicatricosa,,93-3462,"(Grote & Robinson, 1865)",Noctuidae,euxoa-cinereopallidus|euxoa-recula|euxoa-dargo|euxoa-perolivalis,Noctuinae,,Noctuini
-1509,Arctia,yarrowii,,93-0286,"(Stretch, 1873)",Erebidae,chelis-brucei,Arctiinae,,Arctiini
+1509,Arctia,yarrowii,,93-0286,"Stretch, 1873",Erebidae,chelis-brucei,Arctiinae,,Arctiini
 1510,Lycophotia,phyllophora,Lycophotia Moth,93-3547,"(Grote, 1874)",Noctuidae,diarsia-rubifera|diarsia-rosaria|diarsia-dislocata,Noctuinae,,Noctuini
 1511,Heliothis,phloxiphaga,Darker Spotted Straw Moth,93-2046,"Grote & Robinson, 1867",Noctuidae,heliothis-acesias|helicoverpa-zea,Heliothinae,,
 1512,Leucania,farcta,Meadow Wainscot Moth,93-2939,"(Grote, 1881)",Noctuidae,leucania-oregona|benjaminiola-colorada|mythimna-oxygala,Noctuinae,,Leucaniini
@@ -182,7 +182,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1549,Heliothis,oregonica,Oregon Gem Moth,93-2050,"(H. Edwards, 1875)",Noctuidae,heliothis-ononis,Heliothinae,,
 1550,Ponometia,candefacta,Olive-shaded Bird-dropping Moth,93-1314,"(Hübner, [1831])",Noctuidae,ponometia-binocula|ponometia-elegantula,Acontiinae,,Acontiini
 1552,Hyles,lineata,White-lined Sphinx Moth,MONA 7894,"(Fabricius, 1775)",Sphingidae,hyles-gallii,Macroglossinae,,Macroglossini
-1553,Hydraecia,obliqua,,93-2456,"Harvey, 1876",Noctuidae,hydraecia-medialis,Noctuinae,,Apameini
+1553,Hydraecia,obliqua,,93-2456,"(Harvey, 1876)",Noctuidae,hydraecia-medialis,Noctuinae,,Apameini
 1554,Euxoa,ustulata,,93-3358,"Lafontaine, 1976",Noctuidae,euxoa-intermontana|euxoa-nostra|euxoa-shasta,Noctuinae,,Noctuini
 1555,Schinia,persimilis,,93-2108,"(Grote, 1873)",Noctuidae,schinia-villosa|eutricopis-nexilis|schinia-honesta|heliothodes-diminutiva,Heliothinae,,
 1556,Manduca,sexta,Carolina Sphinx Moth,MONA 7775,"(Linnaeus, 1763)",Sphingidae,manduca-quinquemaculatus,Sphinginae,,Sphingini
@@ -198,7 +198,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1566,Sympistis,orbicularis,,93-1925,"(Barnes & McDunnough, 1912)",Noctuidae,catabena-lineolata|sympistis-meadiana,Oncocnemidinae,,
 1567,Feltia,jaculifera,Dingy Cutworm Moth,93-3498,"(Guenée, 1852)",Noctuidae,prognorisma-substrigata|feltia-subgothica,Noctuinae,,Noctuini
 1568,Sympistis,iricolor,,93-1831,"(Smith, 1888)",Noctuidae,sympistis-tartarea,Oncocnemidinae,,
-1569,Euxoa,trifasciata,,93-3335,"(Smith, [1888])",Noctuidae,euxoa-lewisi|euxoa-comosa,Noctuinae,,Noctuini
+1569,Euxoa,trifasciata,,93-3335,"(Smith, 1888)",Noctuidae,euxoa-lewisi|euxoa-comosa,Noctuinae,,Noctuini
 1570,Smerinthus,jamaicensis,Twin-spotted Sphinx Moth,MONA 7821,"(Drury, 1773)",Sphingidae,smerinthus-ophthalmica|smerinthus-cerisyi,Smerinthinae,,Smerinthini
 1571,Hypena,modestoides,,93-0587,"Poole, 1989",Erebidae,hypena-humuli|hypena-californica,Hypeninae,,
 1572,Tarache,flavipennis,,93-1347,"Grote, 1873",Noctuidae,tarache-knowltoni,Acontiinae,,Acontiini
@@ -208,7 +208,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1576,Idia,lubricalis,Glossy Black Idia Moth,93-0482,"(Geyer, 1832)",Erebidae,idia-occidentalis|metalectra-bigallis,Herminiinae,,
 1577,Apamea,digitula,,93-2315,"Mustelin & Mikkola, 2006",Noctuidae,apamea-sordens,Noctuinae,,Apameini
 1578,Syngrapha,viridisigma,Spruce False Looper Moth,93-1213,"(Grote, 1874)",Noctuidae,syngrapha-celsa,Plusiinae,,Plusiini
-1579,Stretchia,prima,,93-2761,"Smith, 1891",Noctuidae,stretchia-muricina|stretchia-plusiaeformis,Noctuinae,,Orthosiini
+1579,Stretchia,prima,,93-2761,"(Smith, 1891)",Noctuidae,stretchia-muricina|stretchia-plusiaeformis,Noctuinae,,Orthosiini
 1580,Protogygia,album,,93-3300,"(Harvey, 1876)",Noctuidae,copablepharon-spiritum,Noctuinae,,Noctuini
 1581,Annaphila,decia,,93-1640.2,"Grote, 1875",Noctuidae,annaphila-depicta|annaphila-mera|annaphila-macfarlandi,Stiriinae,,Annaphilini
 1582,Mesogona,olivata,,93-2610,"(Harvey, 1874)",Noctuidae,dichagyris-variabilis|mesogona-rubra|mesogona-subcuprea|abagrotis-erratica,Noctuinae,,Xylenini
@@ -254,19 +254,19 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1623,Lasionycta,quadrilunata,,93-2995,"(Grote, 1874)",Noctuidae,lasionycta-carolynae|lasionycta-lagganata,Noctuinae,,Eriopygini
 1624,Amphipyra,tragopoginis,Mouse Moth,93-1545,"(Clerck, 1759)",Noctuidae,aseptis-ethnica|graphiphora-augur,Amphipyrinae,,Amphipyrini
 1625,Lithophane,georgii,,93-2573,"Grote, 1875",Noctuidae,lithophane-pertorrida|lithomoia-germana,Noctuinae,,Xylenini
-1626,Hypena,abalienalis,White-lined Bomolocha Moth,93-0566,"(Walker, 1859)",Erebidae,hypena-palparia,Hypeninae,,
+1626,Hypena,abalienalis,White-lined Bomolocha Moth,93-0566,"Walker, 1859",Erebidae,hypena-palparia,Hypeninae,,
 1627,Euxoa,simulata,,93-3385,"McDunnough, 1946",Noctuidae,euxoa-dodi|euxoa-comosa|euxoa-extranea|euxoa-terrenus,Noctuinae,,Noctuini
 1628,Cerastis,gloriosa,,93-3541,"Crabo & Lafontaine, 1997",Noctuidae,cerastis-enigmatica,Noctuinae,,Noctuini
 1630,Trichocerapoda,strigata,,93-3082,"(Smith, 1891)",Noctuidae,trichocerapoda-oblita|lacinipolia-pensilis,Noctuinae,,Eriopygini
 1631,Gluphisia,avimacula,Four-spotted Gluphisia Moth,93-0021,"Hudson, 1891",Notodontidae,gluphisia-septentrionis|gluphisia-severa,Notodontinae,,
 1633,Xestia,ursae,,93-3601,"(McDunnough, 1940)",Noctuidae,agrotis-ruta|feltia-nigrita|xestia-atrata,Noctuinae,,Noctuini
-1634,Mycterophora,inexplicata,,93-0674,"Walker, 1866",Erebidae,mycterophora-longipalpata,Boletobiinae,,Boletobiini
-1635,Litholomia,napaea,,93-2530,"(Morrison, 1874)",Noctuidae,lacinipolia-anguina|brachylomia-rectifascia|sympistis-dunbari,Noctuinae,,Xylenini
-1636,Orthosia,transparens,Transparent Quaker Moth,93-2764,"Grote, 1882",Noctuidae,sideridis-maryx|orthosia-pulchella,Noctuinae,,Orthosiini
+1634,Mycterophora,inexplicata,,93-0674,"(Walker, [1863] 1862)",Erebidae,mycterophora-longipalpata,Boletobiinae,,Boletobiini
+1635,Litholomia,napaea,,93-2530,"(Morrison, 1875)",Noctuidae,lacinipolia-anguina|brachylomia-rectifascia|sympistis-dunbari,Noctuinae,,Xylenini
+1636,Orthosia,transparens,Transparent Quaker Moth,93-2764,"(Grote, 1882)",Noctuidae,sideridis-maryx|orthosia-pulchella,Noctuinae,,Orthosiini
 1637,Neoligia,tonsa,,93-2397,"(Grote, 1880)",Noctuidae,neoligia-albirena|neoligia-lillooet|neoligia-lancea|neoligia-invenusta,Noctuinae,,Apameini
 1638,Xylena,thoracica,,93-2521,"(Putnam-Cramer, 1886)",Noctuidae,xylena-cineritia,Noctuinae,,Xylenini
 1639,Photedes,defecta,,93-2425,"(Grote, 1874)",Noctuidae,hypocoena-inquinata|hypocoena-rufostrigata|mythimna-oxygala|leucania-dia,Noctuinae,,Apameini
-1640,Euxoa,rufula,,93-3359,"(Smith, [1888])",Noctuidae,euxoa-divergens|euxoa-intrita,Noctuinae,,Noctuini
+1640,Euxoa,rufula,,93-3359,"(Smith, 1888)",Noctuidae,euxoa-divergens|euxoa-intrita,Noctuinae,,Noctuini
 1641,Neoligia,albirena,,93-2401,"Troubridge & Lafontaine, 2002",Noctuidae,neoligia-tonsa|neoligia-lancea|neoligia-lillooet,Noctuinae,,Apameini
 1642,Euxoa,tronellus,,93-3446,"(Smith, 1903)",Noctuidae,euxoa-misturata|euxoa-catenula|euxoa-citricolor,Noctuinae,,Noctuini
 1644,Eutricopis,nexilis,White-spotted Midget Moth,93-2038,"Morrison, 1875",Noctuidae,heliothodes-diminutiva|schinia-persimilis,Heliothinae,,
@@ -296,21 +296,21 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1669,Lithophane,fagina,Hoary Pinion Moth,93-2548,"Morrison, 1874",Noctuidae,lithophane-itata|lithophane-boogeri,Noctuinae,,Xylenini
 1670,Brachylomia,discolor,,93-2655,"(Smith, 1904)",Noctuidae,brachylomia-sierra|brachylomia-obscurifascia,Noctuinae,,Xylenini
 1671,Schinia,albafascia,,93-2159,"Smith, 1883",Noctuidae,schinia-tertia,Heliothinae,,
-1672,Striacosta,albicosta,Western Bean Cutworm Moth,93-3228,"(Smith, [1888])",Noctuidae,feltia-subgothica,Noctuinae,,Noctuini
+1672,Striacosta,albicosta,Western Bean Cutworm Moth,93-3228,"(Smith, 1888)",Noctuidae,feltia-subgothica,Noctuinae,,Noctuini
 1673,Furcula,modesta,Modest Furcula Moth,93-0029,"(Hudson, 1891)",Notodontidae,furcula-gigans,Cerurinae,,
 1674,Euxoa,biformata,,93-3313,"Smith, 1910",Noctuidae,euxoa-intermontana|euxoa-shasta|euxoa-mimallonis,Noctuinae,,Noctuini
 1675,Tarache,augustipennis,Narrow-winged Midget Moth,93-1365,"Grote, 1875",Noctuidae,tarache-major,Acontiinae,,Acontiini
 1676,Sympistis,hathor,,93-1893,"Troubridge, 2008",Noctuidae,sympistis-sobek|sympistis-pallida,Oncocnemidinae,,
 1677,Lasionycta,sasquatch,,93-2986,"Crabo & Lafontaine, 2009",Noctuidae,lasionycta-perplexella|lasionycta-poca,Noctuinae,,Eriopygini
 1678,Agrotis,gravis,,93-3518,"Grote, 1874",Noctuidae,agrotis-vancouverensis,Noctuinae,,Noctuini
-1679,Melanchra,pulverulenta,,93-2876,"(Smith, [1888])",Noctuidae,orthodes-obscura|melanchra-assimilis|melanapamea-mixta,Noctuinae,,Hadenini
+1679,Melanchra,pulverulenta,,93-2876,"(Smith, 1888)",Noctuidae,orthodes-obscura|melanchra-assimilis|melanapamea-mixta,Noctuinae,,Hadenini
 1680,Protolampra,rufipectus,,93-3648,"(Morrison, 1875)",Noctuidae,adelphagrotis-carissima|xestia-intermedia|setagrotis-pallidicollis,Noctuinae,,Noctuini
 1681,Apamea,acera,,93-2338,"(Smith, 1900)",Noctuidae,apamea-alia,Noctuinae,,Apameini
 1682,Nudorthodes,texana,,93-3116,"(Smith, 1900)",Noctuidae,trichopolia-alfkenii,Noctuinae,,Eriopygini
-1683,Nycteola,columbiana,,93-1143,"(H. Edwards, 1873)",Nolidae,nycteola-frigidana|nycteola-cinereana,Chloephorinae,,Sarrothripini
+1683,Nycteola,columbiana,,93-1143,"(H. Edwards, [1874])",Nolidae,nycteola-frigidana|nycteola-cinereana,Chloephorinae,,Sarrothripini
 1684,Syngrapha,alticola,,93-1232,"(Walker, [1858])",Noctuidae,syngrapha-microgamma|syngrapha-ignea,Plusiinae,,Plusiini
-1685,Sphinx,chersis,Great Ash Sphinx Moth,MONA 7802,"(Hübner, 1823)",Sphingidae,sphinx-perelegans,Sphinginae,,Sphingini
-1686,Sympistis,goedeni,,93-1834,"(Troubridge & Crabo, (1999))",Noctuidae,trichopolia-alfkenii,Oncocnemidinae,,
+1685,Sphinx,chersis,Great Ash Sphinx Moth,MONA 7802,"(Hübner, [1823])",Sphingidae,sphinx-perelegans,Sphinginae,,Sphingini
+1686,Sympistis,goedeni,,93-1834,"(Troubridge & Crabo, 1998)",Noctuidae,trichopolia-alfkenii,Oncocnemidinae,,
 1687,Tarache,areli,,93-1356,"(Strecker, 1898)",Noctuidae,tarache-toddi|schinia-tertia,Acontiinae,,Acontiini
 1688,Dasychira,grisefacta,Grizzled Tussock Moth,93-0158,"(Dyar, 1911)",Erebidae,dasychira-vagans|dasychira-plagiata,Lymantriinae,,Orgyiini
 1689,Nephelodes,minians,Bronzed Cutworm Moth,93-2810,"Guenée, 1852",Noctuidae,nephelodes-demaculata|resapamea-passer,Noctuinae,,Tholerini
@@ -329,16 +329,16 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1702,Euxoa,excogita,,93-3416,"(Smith, 1900)",Noctuidae,euxoa-brunneigera|euxoa-perpolita|euxoa-comosa|apamea-cogitata|euxoa-ochrogaster|euxoa-lewisi,Noctuinae,,Noctuini
 1703,Catocala,cleopatra,,93-0801,"Strecker, 1874",Erebidae,catocala-californica|catocala-briseis|catocala-faustina,Erebinae,,Catocalini
 1704,Cucullia,eurekae,,93-1525,"Poole, 1995",Noctuidae,cucullia-antipoda,Cuculliinae,,
-1705,Acronicta,grisea,Gray Dagger Moth,93-1433,"Walker, 1856",Noctuidae,acronicta-radcliffei,Acronictinae,,
-1706,Plagiomimicus,expallidus,,93-1663,"Grote, 1883",Noctuidae,plagiomimicus-spumosum,Stiriinae,,Stiriini
+1705,Acronicta,grisea,Gray Dagger Moth,93-1433,"(Walker, 1856)",Noctuidae,acronicta-radcliffei,Acronictinae,,
+1706,Plagiomimicus,expallidus,,93-1663,"Grote, [1883] 1882",Noctuidae,plagiomimicus-spumosum,Stiriinae,,Stiriini
 1707,Anagrapha,falcifera,Celery Looper Moth,93-1234,"(W. Kirby, 1837)",Noctuidae,autographa-pasiphaeia,Plusiinae,,Plusiini
-1708,Lasionycta,perplexa,,93-2988,"(Smith, [1888])",Noctuidae,lasionycta-subfuscula|lasionycta-perplexella,Noctuinae,,Eriopygini
+1708,Lasionycta,perplexa,,93-2988,"(Smith, 1888)",Noctuidae,lasionycta-subfuscula|lasionycta-perplexella,Noctuinae,,Eriopygini
 1709,Spaelotis,clandestina,Clandestine Dart Moth,93-3554,"(Harris, 1841)",Noctuidae,graphiphora-augur|spaelotis-bicava,Noctuinae,,Noctuini
 1710,Pseudeva,palligera,,93-1185,"(Grote, 1881)",Noctuidae,pseudeva-purpurigera,Plusiinae,,Plusiini
 1711,Euxoa,infausta,,93-3412,"(Walker, 1865)",Noctuidae,euxoa-permixta|euxoa-faulkneri|euxoa-bifasciata|euxoa-brunneigera|euxoa-satis,Noctuinae,,Noctuini
 1712,Condica,discistriga,,93-1991,"(Smith, 1894)",Noctuidae,rhizagrotis-modesta|euxoa-pluralis,Condicinae,,
 1713,Rachiplusia,ou,Gray Looper Moth,93-1176,"(Guenée, 1852)",Noctuidae,autographa-californica,Plusiinae,,Plusiini
-1714,Sympistis,saxatilis,,93-1940,"(Troubridge & Crabo, (1999))",Noctuidae,sympistis-sagittata,Oncocnemidinae,,
+1714,Sympistis,saxatilis,,93-1940,"(Troubridge & Crabo, 1998)",Noctuidae,sympistis-sagittata,Oncocnemidinae,,
 1715,Sympistis,incubus,,93-1844,"Troubridge, 2008",Noctuidae,sympistis-seth|sympistis-simplex|sympistis-sesmu,Oncocnemidinae,,
 1716,Rhizagrotis,cloanthoides,,93-2686,"(Grote, 1881)",Noctuidae,protogygia-comstocki|protogygia-postera,Noctuinae,,Xylenini
 1717,Amphipyra,brunneoatra,,93-1547,"Strand, 1916",Noctuidae,amphipyra-glabella,Amphipyrinae,,Amphipyrini
@@ -346,10 +346,10 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1719,Polia,nugatis,,93-2873,"(Smith, 1898)",Noctuidae,andropolia-diversilineata,Noctuinae,,Hadenini
 1720,Apamea,devastator,Glassy Cutworm Moth,93-2350,"(Brace, 1819)",Noctuidae,polia-imbrifera|apamea-longula|apamea-indocilis,Noctuinae,,Apameini
 1721,Globia,subflava,Subflava Sedge Borer Moth,93-2439,"(Grote, 1882)",Noctuidae,globia-oblonga|globia-alameda,Noctuinae,,Apameini
-1722,Malacosoma,disstria,Forest Tent Caterpillar Moth,MONA 7698,"(Hübner, 1820)",Lasiocampidae,malacosoma-constricta|malacosoma-californica,Malacosominae,,
-1723,Drasteria,inepta,Inept Drasteria Moth,93-0895,"Hy. Edwards, 1881",Erebidae,drasteria-scrupulosa|drasteria-sabulosa,Erebinae,,Melipotini
+1722,Malacosoma,disstria,Forest Tent Caterpillar Moth,MONA 7698,"Hübner, 1820",Lasiocampidae,malacosoma-constricta|malacosoma-californica,Malacosominae,,
+1723,Drasteria,inepta,Inept Drasteria Moth,93-0895,"(Hy. Edwards, 1881)",Erebidae,drasteria-scrupulosa|drasteria-sabulosa,Erebinae,,Melipotini
 1724,Sympistis,lapponica,,93-1929,"(Thunberg, 1791)",Noctuidae,sympistis-wilsoni,Oncocnemidinae,,
-1725,Sphinx,vashti,Vashti Sphinx Moth,MONA 7803,"Strecker, 1878",Sphingidae,sphinx-perelegans,Sphinginae,,Sphingini
+1725,Sphinx,vashti,Vashti Sphinx Moth,MONA 7803,"Strecker, [1878]",Sphingidae,sphinx-perelegans,Sphinginae,,Sphingini
 1726,Hemaris,thetis,,MONA 7855.1,"(Boisduval, 1855)",Sphingidae,hemaris-thysbe|hemaris-diffinis,Macroglossinae,,Hemarini
 1727,Euxoa,quebecensis,,93-3328,"(Smith, 1900)",Noctuidae,euxoa-vallus|euxoa-comosa|euxoa-macleani,Noctuinae,,Noctuini
 1729,Euxoa,shasta,,93-3312,"Lafontaine, 1975",Noctuidae,euxoa-ustulata|euxoa-biformata|apamea-scoparia,Noctuinae,,Noctuini
@@ -360,7 +360,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1735,Hadena,caelestis,,93-2917,"Troubridge & Crabo, 2002",Noctuidae,hadena-siskiyou|hadena-ectrapela|hada-sutrina,Noctuinae,,Hadenini
 1736,Euxoa,cona,,93-3466,"(Strecker, 1898)",Noctuidae,euxoa-mitis|agrotis-orthogonia|euxoa-pallipennis|euxoa-misturata|euxoa-satiens,Noctuinae,,Noctuini
 1737,Smerinthus,cerisyi,One-eyed Sphinx Moth,MONA 7822,"Wm. Kirby, 1837",Sphingidae,paonias-excaecata|smerinthus-jamaicensis|smerinthus-ophthalmica,Smerinthinae,,Smerinthini
-1738,Chrysodeixis,chalcites,,93-1171.1,"(Esper, 1789)",Noctuidae,autographa-bimaculata|autographa-metallica,Plusiinae,,Argyrogrammatini
+1738,Chrysodeixis,chalcites,,93-1171.1,"(Esper, [1798])",Noctuidae,autographa-bimaculata|autographa-metallica,Plusiinae,,Argyrogrammatini
 1739,Annaphila,mera,,93-1638.3,"Harvey, 1875",Noctuidae,annaphila-depicta|annaphila-decia|annaphila-danistica|annaphila-macfarlandi,Stiriinae,,Annaphilini
 1740,Caenurgina,crassiuscula,Clover Looper Moth,93-0923,"(Haworth, 1809)",Erebidae,caenurgina-annexa|caenurgina-erechtea,Erebinae,,Euclidiini
 1741,Gynaephora,rossii,,93-0142,"(Curtis, 1835)",Erebidae,polia-richardsoni,Lymantriinae,,Orgyiini
@@ -378,7 +378,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1753,Protogygia,postera,,93-3294,"Fauske & Lafontaine, 2004",Noctuidae,euxoa-atristrigata|rhizagrotis-cloanthoides|protogygia-lagena,Noctuinae,,Noctuini
 1754,Lacanobia,grandis,Grand Arches Moth,93-2882,"(Guenée, 1852)",Noctuidae,lacanobia-subjuncta|trichordestra-tacoma|lacanobia-nevadae|papestra-quadrata,Noctuinae,,Hadenini
 1755,Tristyla,alboplagiata,,93-1732,"Smith, 1893",Noctuidae,triocnemis-saporis,Metoponiinae,,
-1756,Eurois,astricta,,93-3561,"Morrison, 1874",Noctuidae,eurois-nigra|apamea-amputatrix|polia-rogenhoferi,Noctuinae,,Noctuini
+1756,Eurois,astricta,,93-3561,"Morrison, 1875",Noctuidae,eurois-nigra|apamea-amputatrix|polia-rogenhoferi,Noctuinae,,Noctuini
 1757,Homoglaea,carbonaria,,93-2529,"(Harvey, 1876)",Noctuidae,homoglaea-dives|homoglaea-californica|homoglaea-hircina,Noctuinae,,Xylenini
 1758,Catocala,faustina,,93-0801,"Strecker, 1873",Erebidae,catocala-californica|catocala-irene|catocala-junctura|catocala-hermia|catocala-cleopatra,Erebinae,,Catocalini
 1759,Tarache,toddi,,93-1358,"(Ferris & Lafontaine, 2009)",Noctuidae,tarache-areli|ponometia-sutrix,Acontiinae,,Acontiini
@@ -401,32 +401,32 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1776,Cucullia,intermedia,Intermediate Hooded Owlet Moth,93-1514,"Speyer, 1870",Noctuidae,cucullia-strigata|cucullia-florea|dolocucullia-dentilinea,Cuculliinae,,
 1777,Catocala,aholibah,Aholibah Underwing Moth,93-0791,"Strecker, 1874",Erebidae,catocala-ilia|catocala-ophelia,Erebinae,,Catocalini
 1778,Euxoa,lineifrons,,93-3406,"(Smith, 1890)",Noctuidae,euxoa-pallidimacula|euxoa-annulipes|euxoa-comosa|euxoa-lucida,Noctuinae,,Noctuini
-1779,Euxoa,brevipennis,,93-3438,"(Smith, [1888])",Noctuidae,euxoa-olivia,Noctuinae,,Noctuini
+1779,Euxoa,brevipennis,,93-3438,"(Smith, 1888)",Noctuidae,euxoa-olivia,Noctuinae,,Noctuini
 1780,Euxoa,aequalis,,93-3464,"(Harvey, 1876)",Noctuidae,euxoa-difformis,Noctuinae,,Noctuini
 1781,Abagrotis,turbulenta,,93-3668,"McDunnough, 1927",Noctuidae,abagrotis-placida|abagrotis-scopeops|xestia-cinerascens,Noctuinae,,Noctuini
 1782,Pseudohermonassa,flavotincta,Rare Grass Dart Moth,93-3631,"(Smith, 1892)",Noctuidae,parabagrotis-sulinaris,Noctuinae,,Noctuini
 1783,Andropolia,aedon,,93-2684,"(Grote, 1880)",Noctuidae,andropolia-contacta,Noctuinae,,Xylenini
 1784,Pronoctua,typica,,93-3689,"Smith, 1894",Noctuidae,rhyacia-clemens|pronoctua-peabodyae,Noctuinae,,Noctuini
 1786,Aseptis,characta,,93-2648,"(Grote, 1880)",Noctuidae,lacinipolia-pensilis|euxoa-plagigera,Noctuinae,,Xylenini
-1787,Anhimella,contrahens,,93-3086,"(Walker, 1860)",Noctuidae,anhimella-perbrunnea|homorthodes-discreta|anhimella-pacifica,Noctuinae,,Eriopygini
+1787,Anhimella,contrahens,,93-3086,"(Walker, in: d'Urban, 1860)",Noctuidae,anhimella-perbrunnea|homorthodes-discreta|anhimella-pacifica,Noctuinae,,Eriopygini
 1788,Autographa,ampla,Large Looper Moth,93-1204,"(Walker, [1858])",Noctuidae,syngrapha-epigaea,Plusiinae,,Plusiini
 1789,Lithophane,innominata,Nameless Pinion Moth,93-2534,"(Smith, 1893)",Noctuidae,lithophane-amanda|lithophane-disposita,Noctuinae,,Xylenini
 1790,Pseudanarta,crocea,,93-2967.55,"(H. Edwards, 1875)",Noctuidae,sympistis-mirificalis|pseudanarta-caeca|sympistis-corusca,Noctuinae,,Eriopygini
 1791,Annaphila,casta,,93-1639.8,"H. Edwards, 1890",Noctuidae,annaphila-diva,Stiriinae,,Annaphilini
-1792,Pseudohermonassa,tenuicula,Morrison's Sooty Dart Moth,93-3630,"(Morrison, 1874)",Noctuidae,chersotis-juncta|eueretagrotis-perattentus|agnorisma-bugrai,Noctuinae,,Noctuini
+1792,Pseudohermonassa,tenuicula,Morrison's Sooty Dart Moth,93-3630,"(Morrison, 1875)",Noctuidae,chersotis-juncta|eueretagrotis-perattentus|agnorisma-bugrai,Noctuinae,,Noctuini
 1793,Protogygia,comstocki,,93-3291,"McDunnough, 1934",Noctuidae,protogygia-lagena|rhizagrotis-cloanthoides|protogygia-enalaga,Noctuinae,,Noctuini
 1794,Raphia,frater,Brother Moth,93-1412,"Grote, 1864",Noctuidae,acronicta-funeralis|brachylomia-populi,Raphiinae,,
 1795,Resapamea,innota,,93-2365,"(Smith, 1908)",Noctuidae,resapamea-enargia|apamea-niveivenosa|resapamea-passer,Noctuinae,,Apameini
-1796,Sympistis,tartarea,,93-1837,"(Troubridge & Crabo, (1999))",Noctuidae,sympistis-iricolor|sympistis-seth,Oncocnemidinae,,
+1796,Sympistis,tartarea,,93-1837,"(Troubridge & Crabo, 1998)",Noctuidae,sympistis-iricolor|sympistis-seth,Oncocnemidinae,,
 1797,Spilosoma,vestalis,Vestal Tiger Moth,93-0312,"Packard, 1864",Erebidae,spilosoma-virginica,Arctiinae,,Arctiini
 1798,Anathix,puta,Puta Sallow Moth,93-2620,"(Grote & Robinson, 1868)",Noctuidae,anathix-aggressa|sunira-verberata|agrochola-purpurea,Noctuinae,,Xylenini
-1799,Euxoa,bochus,,93-3307,"(Morrison, 1874)",Noctuidae,anicla-exuberans|hemieuxoa-rudens,Noctuinae,,Noctuini
+1799,Euxoa,bochus,,93-3307,"(Morrison, 1875)",Noctuidae,anicla-exuberans|hemieuxoa-rudens,Noctuinae,,Noctuini
 1800,Xanthia,tatago,Pink-banded Sallow Moth,93-2622,"Lafontaine & Mikkola, 2003",Noctuidae,,Noctuinae,,Xylenini
 1802,Hypocoena,rufostrigata,,93-2429,"(Packard, 1867)",Noctuidae,hypocoena-inquinata|photedes-defecta|hypocoena-basistriga,Noctuinae,,Apameini
 1803,Pseudeva,purpurigera,Straight-lined Looper Moth,93-1184,"(Walker, 1858)",Noctuidae,pseudeva-palligera,Plusiinae,,Plusiini
-1804,Chytolita,morbidalis,Morbid Owlet Moth,93-0502,"(Guenée, 1852)",Erebidae,hypena-atomaria|phalaenostola-metonalis|zanclognatha-jacchusalis,Herminiinae,,
+1804,Chytolita,morbidalis,Morbid Owlet Moth,93-0502,"(Guenée, 1854)",Erebidae,hypena-atomaria|phalaenostola-metonalis|zanclognatha-jacchusalis,Herminiinae,,
 1805,Apamea,lutosa,,93-2348,"(Andrews, 1877)",Noctuidae,anarta-trifolii|apamea-inficita,Noctuinae,,Apameini
-1806,Perigonica,pectinata,,93-2754,"(Smith, [1888])",Noctuidae,perigonica-angulata|perigonica-tertia,Noctuinae,,Orthosiini
+1806,Perigonica,pectinata,,93-2754,"(Smith, 1888)",Noctuidae,perigonica-angulata|perigonica-tertia,Noctuinae,,Orthosiini
 1807,Heliolonche,pictipennis,,93-2187,"(Grote, 1875)",Noctuidae,heliolonche-modicella,Heliothinae,,
 1808,Diarsia,rubifera,Red Dart Moth,93-3534,"(Grote, 1875)",Noctuidae,lycophotia-phyllophora|diarsia-rosaria|diarsia-dislocata,Noctuinae,,Noctuini
 1809,Melanchra,assimilis,Black Arches Moth,93-2877,"(Morrison, 1874)",Noctuidae,melanchra-pulverulenta|apamea-impulsa|orthodes-obscura,Noctuinae,,Hadenini
@@ -445,7 +445,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1823,Lithophane,jeffreyi,,93-2561,"Troubridge & Lafontaine, 2003",Noctuidae,lithophane-atara|lithophane-ponderosa,Noctuinae,,Xylenini
 1824,Anicla,exuberans,,93-3221,"(Smith, 1898)",Noctuidae,richia-parentalis|euxoa-bochus,Noctuinae,,Noctuini
 1825,Polia,propodea,,93-2870,"McCabe, 1980",Noctuidae,polia-rogenhoferi|polia-imbrifera|eurois-occulta|andropolia-contacta|lasionycta-taigata,Noctuinae,,Hadenini
-1826,Acronicta,quadrata,,93-1441,"Grote, 1874",Noctuidae,acronicta-hasta,Acronictinae,,
+1826,Acronicta,quadrata,,93-1441,"(Grote, 1874)",Noctuidae,acronicta-hasta,Acronictinae,,
 1827,Scotogramma,orida,,93-2857,"(Smith, 1903)",Noctuidae,scotogramma-yakima|scotogramma-ptilodonta,Noctuinae,,Hadenini
 1828,Caradrina,umbricata,,93-2252,"(Mustelin, 2006)",Noctuidae,caradrina-posticata,Noctuinae,,Caradrinini
 1830,Syngrapha,rectangula,Salt-and-Pepper Looper Moth,93-1227,"(W. Kirby, 1837)",Noctuidae,syngrapha-alias,Plusiinae,,Plusiini
@@ -455,7 +455,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1834,Xestia,speciosa,,93-3596,"(Hübner, [1813])",Noctuidae,aplectoides-condita|xestia-lupa|anaplectoides-pressus|xestia-mixta|xestia-perquiritata|xestia-homogena,Noctuinae,,Noctuini
 1835,Ipimorpha,nanaimo,,93-2677,"Barnes, 1905",Noctuidae,ipimorpha-pleonectusa|ipimorpha-viridipallida|cosmia-calami,Noctuinae,,Xylenini
 1836,Actebia,fennica,Finland Dart Moth,93-3229,"(Tauscher, 1806)",Noctuidae,euxoa-ochrogaster|euxoa-perexcellens,Noctuinae,,Noctuini
-1837,Hypena,palparia,Mottled Bomolocha Moth,93-0565,"(Walker, 1861)",Erebidae,hypena-abalienalis,Hypeninae,,
+1837,Hypena,palparia,Mottled Bomolocha Moth,93-0565,"(Walker, in: d'Urban, 1861)",Erebidae,hypena-abalienalis,Hypeninae,,
 1838,Properigea,albimacula,White-spotted Properigea Moth,93-2249.41,"(Barnes & McDunnough, 1912)",Noctuidae,condica-albolabes,Noctuinae,,
 1839,Benjaminiola,colorada,,93-2433,"(Smith, 1900)",Noctuidae,leucania-farcta|acronicta-insularis|mythimna-oxygala,Noctuinae,,Apameini
 1840,Euxoa,ochrogaster,,93-3424,"(Guenée, 1852)",Noctuidae,euxoa-nostra|actebia-fennica|euxoa-adumbrata|euxoa-perexcellens|euxoa-mimallonis|euxoa-excogita,Noctuinae,,Noctuini
@@ -471,12 +471,12 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1851,Euxoa,pluralis,,93-3372,"(Grote, 1878)",Noctuidae,condica-discistriga|euxoa-nostra,Noctuinae,,Noctuini
 1852,Eublemma,minima,Everlasting Bud Moth,93-0693,"(Guenée, 1852)",Erebidae,nola-cilicoides,Boletobiinae,,Eublemmini
 1853,Syngrapha,microgamma,,93-1230,"(Hübner, 1823)",Noctuidae,syngrapha-alticola,Plusiinae,,Plusiini
-1854,Idia,concisa,,93-0472,"Undescribed, see Lafontaine & Schmidt 2010",Erebidae,idia-americalis|idia-aemula,Herminiinae,1,
+1854,Idia,concisa,,93-0472,"(not Walker, 1860)",Erebidae,idia-americalis|idia-aemula,Herminiinae,1,
 1855,Oligia,divesta,,93-2386,"(Grote, 1874)",Noctuidae,fishia-connecta|oligia-tusa|hyppa-contrasta,Noctuinae,,Apameini
 1856,Apamea,lignicolora,Wood-colored Apamea Moth,93-2319,"(Guenée, 1852)",Noctuidae,apamea-antennata|apamea-cuculliformis,Noctuinae,,Apameini
 1857,Lacanobia,subjuncta,Speckled Cutworm Moth,93-2881,"(Grote & Robinson, 1868)",Noctuidae,apamea-longula|orthosia-segregata|lacanobia-atlantica|lacanobia-grandis|apamea-burgessi|apamea-unita,Noctuinae,,Hadenini
-1858,Caradrina,meralis,Rare Sand Quaker Moth,93-2257,"(Morrison, 1875)",Noctuidae,caradrina-atrostriga|caradrina-montana,Noctuinae,,Caradrinini
-1859,Drasteria,scrupulosa,,93-0894,"Hy. Edwards, 1878",Erebidae,bulia-deducta|drasteria-inepta,Erebinae,,Melipotini
+1858,Caradrina,meralis,Rare Sand Quaker Moth,93-2257,"Morrison, 1875",Noctuidae,caradrina-atrostriga|caradrina-montana,Noctuinae,,Caradrinini
+1859,Drasteria,scrupulosa,,93-0894,"(Hy. Edwards, 1878)",Erebidae,bulia-deducta|drasteria-inepta,Erebinae,,Melipotini
 1860,Mycterophora,monticola,,93-0675,"Hulst, 1896",Erebidae,mycterophora-rubricans|mycterophora-longipalpata,Boletobiinae,,Boletobiini
 1861,Lasionycta,haida,,93-2976,"Crabo & Lafontaine, 2009",Noctuidae,lasionycta-mutilata,Noctuinae,,Eriopygini
 1862,Feralia,jocosa,Joker Moth,93-1561,"(Guenée, 1852)",Noctuidae,feralia-deceptiva|feralia-comstocki,Amphipyrinae,,Psaphidini
@@ -491,7 +491,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1872,Eurois,occulta,Great Brocade Moth,93-3560,"(Linnaeus, 1758)",Noctuidae,polia-propodea,Noctuinae,,Noctuini
 1873,Schinia,rivulosa,Ragweed Flower Moth,93-2091,"(Guenée, 1852)",Noctuidae,schinia-arcigera,Heliothinae,,
 1874,Cucullia,dorsalis,,93-1518,"Smith, 1892",Noctuidae,cucullia-speyeri,Cuculliinae,,
-1875,Cycnia,oregonensis,Oregon Cycnia Moth,93-0405,"(Stretch, 1873)",Erebidae,cycnia-tenera,Arctiinae,,Arctiini
+1875,Cycnia,oregonensis,Oregon Cycnia Moth,93-0405,"(Stretch, [1874])",Erebidae,cycnia-tenera,Arctiinae,,Arctiini
 1876,Neoligia,invenusta,,93-2399,"Troubridge & Lafontaine, 2002",Noctuidae,neoligia-subjuncta|neoligia-tonsa,Noctuinae,,Apameini
 1877,Anarta,fulgora,,93-2828,"(Barnes & McDunnough, 1918)",Noctuidae,scotogramma-fervida|scotogramma-ptilodonta,Noctuinae,,Hadenini
 1878,Lacanobia,nevadae,Nevada Arches Moth,93-2878,"(Grote, 1876)",Noctuidae,lacanobia-grandis|lacanobia-atlantica,Noctuinae,,Hadenini
@@ -501,7 +501,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1882,Ponometia,nigra,,93-1328,"(Mustelin, 2006)",Noctuidae,ponometia-tortricina|axenus-arvalis|ponometia-fumata,Acontiinae,,Acontiini
 1883,Hypocoena,inquinata,,93-2426,"(Guenée, 1852)",Noctuidae,hypocoena-basistriga|photedes-defecta|hypocoena-rufostrigata|mythimna-oxygala|xylomoia-chagnoni,Noctuinae,,Apameini
 1884,Tarache,arida,,93-1360,"(Smith, 1900)",Noctuidae,ponometia-binocula,Acontiinae,,Acontiini
-1885,Lacinipolia,rectilinea,,93-3063,"(Smith, [1888])",Noctuidae,lacinipolia-longiclava|lacinipolia-comis|lacinipolia-olivacea|viridiseptis-marina,Noctuinae,,Eriopygini
+1885,Lacinipolia,rectilinea,,93-3063,"(Smith, 1888)",Noctuidae,lacinipolia-longiclava|lacinipolia-comis|lacinipolia-olivacea|viridiseptis-marina,Noctuinae,,Eriopygini
 1886,Papestra,biren,,93-2893,"(Goeze, 1781)",Noctuidae,papestra-cristifera|melanchra-adjuncta,Noctuinae,,Hadenini
 1887,Amphipoea,lunata,,93-2452,"(Smith, 1891)",Noctuidae,lacinipolia-stricta,Noctuinae,,Apameini
 1888,Anarta,fusculenta,,93-2839,"(Smith, 1891)",Noctuidae,euxoa-edictalis|apamea-cinefacta|anarta-crotchii,Noctuinae,,Hadenini
@@ -510,7 +510,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1891,Euxoa,melura,,93-3460,"McDunnough, 1932",Noctuidae,euxoa-olivalis|euxoa-hardwicki|euxoa-furtivus,Noctuinae,,Noctuini
 1892,Afotella,cylindrica,,93-2821,"(Grote, 1880)",Noctuidae,escaria-homogena|escaria-clauda|hadenella-pergentilis,Noctuinae,,Hadenini
 1893,Euxoa,lillooet,,93-3430,"McDunnough, 1927",Noctuidae,euxoa-albipennis|euxoa-rockburnei,Noctuinae,,Noctuini
-1894,Euxoa,bifasciata,,93-3355,"(Smith, [1888])",Noctuidae,euxoa-permixta|euxoa-faulkneri|euxoa-infausta,Noctuinae,,Noctuini
+1894,Euxoa,bifasciata,,93-3355,"(Smith, 1888)",Noctuidae,euxoa-permixta|euxoa-faulkneri|euxoa-infausta,Noctuinae,,Noctuini
 1895,Parabagrotis,cupidissima,,93-3645,"(Grote, 1875)",Noctuidae,abagrotis-baueri|parabagrotis-formalis,Noctuinae,,Noctuini
 1896,Abagrotis,placida,,93-3672,"(Grote, 1876)",Noctuidae,abagrotis-reedi|abagrotis-dodi|abagrotis-dickeli|abagrotis-turbulenta|abagrotis-hermina,Noctuinae,,Noctuini
 1897,Chersotis,juncta,,93-3550,"(Grote, 1878)",Noctuidae,pseudohermonassa-tenuicula,Noctuinae,,Noctuini
@@ -521,7 +521,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1902,Scotogramma,stretchii,,93-2850,"H. Edwards, 1887",Noctuidae,scotogramma-fervida|anarta-columbica,Noctuinae,,Hadenini
 1903,Euxoa,satis,,93-3413,"(Harvey, 1876)",Noctuidae,euxoa-tessellata|euxoa-adumbrata|euxoa-infausta|euxoa-occidentalis|euxoa-cryptica,Noctuinae,,Noctuini
 1904,Sympistis,sobek,,93-1889,"Troubridge, 2008",Noctuidae,sympistis-hathor|sympistis-cherti,Oncocnemidinae,,
-1905,Apantesis,eureka,,93-0275,"Ferguson & Schmidt, 2007",Erebidae,apantesis-nevadensis,Arctiinae,,Arctiini
+1905,Apantesis,eureka,,93-0275,"(Ferguson & Schmidt, 2007)",Erebidae,apantesis-nevadensis,Arctiinae,,Arctiini
 1906,Autographa,mappa,Wavy Chestnut Y Moth,93-1194,"(Grote & Robinson, 1868)",Noctuidae,,Plusiinae,,Plusiini
 1907,Euxoa,satiens,,93-3421,"(Smith, 1890)",Noctuidae,euxoa-cana|euxoa-misturata|euxoa-cona|euxoa-pallipennis|euxoa-atomaris,Noctuinae,,Noctuini
 1908,Heliothis,ononis,Flax Bollworm Moth,93-2049,"(Fabricius, 1787)",Noctuidae,heliothis-oregonica,Heliothinae,,
@@ -537,7 +537,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1918,Bulia,deducta,,93-0885,"(Morrison, 1875)",Erebidae,drasteria-scrupulosa|drasteria-sabulosa,Erebinae,,Melipotini
 1919,Euxoa,altens,,93-3337,"McDunnough, 1946",Noctuidae,euxoa-comosa|euxoa-extranea|euxoa-scotogrammoides|euxoa-terrenus,Noctuinae,,Noctuini
 1920,Diarsia,dislocata,,93-3532,"(Smith, 1904)",Noctuidae,lycophotia-phyllophora|diarsia-rubifera|parastichtis-suspecta,Noctuinae,,Noctuini
-1921,Acronicta,strigulata,,93-1434.4,"Smith, 1897",Noctuidae,acronicta-hasta,Acronictinae,,
+1921,Acronicta,strigulata,,93-1434.4,"(Smith, 1897)",Noctuidae,acronicta-hasta,Acronictinae,,
 1922,Acronicta,insita,Large Gray Dagger Moth,93-1423,"(Walker, 1856)",Noctuidae,acronicta-impleta|polia-piniae|polia-discalis|acronicta-americana,Acronictinae,,
 1923,Pronoctua,pyrophiloides,,93-3690,"(Harvey, 1876)",Noctuidae,pronoctua-peabodyae,Noctuinae,,Noctuini
 1924,Schinia,intermontana,,93-2106,"Hardwick, 1958",Noctuidae,schinia-honesta|schinia-perminuta,Heliothinae,,
@@ -550,7 +550,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1931,Hydraecia,perobliqua,,93-2459,"Hampson, 1910",Noctuidae,hydraecia-medialis,Noctuinae,,Apameini
 1933,Dasychira,vagans,Variable Tussock Moth,93-0146,"(Barnes & McDunnough, 1913)",Erebidae,dasychira-grisefacta,Lymantriinae,,Orgyiini
 1934,Acontia,coquillettii,,93-1378,"Smith, 1900",Noctuidae,ponometia-binocula|acontia-cretata,Acontiinae,,Acontiini
-1935,Arctia,parthenos,St. Lawrence Tiger Moth,93-0288,"(Harris, 1850)",Erebidae,arctia-virginalis,Arctiinae,,Arctiini
+1935,Arctia,parthenos,St. Lawrence Tiger Moth,93-0288,"Harris, 1850",Erebidae,arctia-virginalis,Arctiinae,,Arctiini
 1936,Hemeroplanis,historialis,,93-0705,"(Grote, 1882)",Erebidae,bleptina-caradrinalis,Boletobiinae,,Phytometrini
 1937,Spilosoma,virginica,Virginian Tiger Moth,93-0316,"(Fabricius, 1798)",Erebidae,hypsocompe-permaculata|spilosoma-congrua|estigmene-acrea|hyphantria-cunea|leucoma-salicis|spilosoma-vestalis,Arctiinae,,Arctiini
 1938,Admetovis,oxymorus,,93-2924.5,"Grote, 1873",Noctuidae,admetovis-similaris|admetovis-icarus,Noctuinae,,Hadenini
@@ -558,7 +558,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1940,Trichordestra,dodii,,93-2887,"(Smith, 1904)",Noctuidae,trichordestra-liquida,Noctuinae,,Hadenini
 1941,Furcula,gigans,,93-0029.2,"(McDunnough, 1922)",Notodontidae,furcula-scolopendrina|furcula-modesta,Cerurinae,,
 1942,Syngrapha,ignea,,93-1223,"(Grote, 1863)",Noctuidae,syngrapha-alticola,Plusiinae,,Plusiini
-1943,Catocala,hermia,,93-0802,"Strecker, 1874",Erebidae,catocala-faustina|catocala-meskei,Erebinae,,Catocalini
+1943,Catocala,hermia,,93-0802,"Edwards, 1880",Erebidae,catocala-faustina|catocala-meskei,Erebinae,,Catocalini
 1944,Euxoa,subandera,,93-3402,"Lafontaine, 1987",Noctuidae,euxoa-hollemani|euxoa-atristrigata,Noctuinae,,Noctuini
 1945,Abagrotis,reedi,,93-3664,"Buckett, 1969",Noctuidae,abagrotis-forbesi|abagrotis-placida,Noctuinae,,Noctuini
 1946,Sympistis,lacticollis,,93-1914,"(Smith, 1908)",Noctuidae,catabena-lineolata|sympistis-astrigata,Oncocnemidinae,,
@@ -576,22 +576,22 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 1958,Euxoa,pallidimacula,,93-3376,"Lafontaine, 1987",Noctuidae,euxoa-setonia|euxoa-lineifrons|euxoa-annulipes,Noctuinae,,Noctuini
 1959,Mythimna,yuconensis,,93-2934,"(Hampson, 1911)",Noctuidae,mythimna-oxygala,Noctuinae,,Leucaniini
 1960,Schinia,honesta,,93-2102,"(Grote, 1881)",Noctuidae,schinia-persimilis|schinia-villosa|schinia-intermontana,Heliothinae,,
-1961,Clostera,multnoma,,93-0008.1,"(Hy. Edwards, 1885)",Notodontidae,clostera-paraphora|clostera-strigosa|clostera-apicalis|clostera-brucei,Pygaerinae,,
+1961,Clostera,multnoma,,93-0008.1,"(Dyar, 1892)",Notodontidae,clostera-paraphora|clostera-strigosa|clostera-apicalis|clostera-brucei,Pygaerinae,,
 1962,Euxoa,ridingsiana,,93-3485,"(Grote, 1875)",Noctuidae,euxoa-maimes|euxoa-flavicollis|euxoa-manitobana|euxoa-perolivalis|euxoa-olivalis,Noctuinae,,Noctuini
 1963,Papaipema,insulidens,Ragwort Stem Borer Moth,93-2497.1n,"(Bird, 1902)",Noctuidae,papaipema-sauzalitae|papaipema-limata|hydroeciodes-serrata|papaipema-harrisii,Noctuinae,,Apameini
-1964,Euxoa,pallipennis,,93-3393,"(Smith, [1888])",Noctuidae,euxoa-satiens|euxoa-misturata|euxoa-cona,Noctuinae,,Noctuini
-1965,Orthodes,obscura,,93-3142,"(Smith, [1888])",Noctuidae,hillia-maida|melanchra-pulverulenta|melanchra-assimilis|rhabdorthodes-pattersoni,Noctuinae,,Eriopygini
+1964,Euxoa,pallipennis,,93-3393,"(Smith, 1888)",Noctuidae,euxoa-satiens|euxoa-misturata|euxoa-cona,Noctuinae,,Noctuini
+1965,Orthodes,obscura,,93-3142,"(Smith, 1888)",Noctuidae,hillia-maida|melanchra-pulverulenta|melanchra-assimilis|rhabdorthodes-pattersoni,Noctuinae,,Eriopygini
 1966,Euxoa,laetificans,,93-3454,"(Smith, 1894)",Noctuidae,euxoa-olivia|euxoa-quadridentata,Noctuinae,,Noctuini
 1967,Annaphila,danistica,,93-1638.1,"Grote, 1873",Noctuidae,annaphila-mera|annaphila-arvalis,Stiriinae,,Annaphilini
 1968,Apantesis,obliterata,,93-0239,"(Stretch, 1885)",Erebidae,apantesis-virguncula|apantesis-margo|apantesis-blakei,Arctiinae,,Arctiini
-1969,Acronicta,hasta,Speared Dagger Moth,93-1441.2,"Guenée, 1852",Noctuidae,acronicta-quadrata|acronicta-strigulata,Acronictinae,,
+1969,Acronicta,hasta,Speared Dagger Moth,93-1441.2,"(Guenée, 1852)",Noctuidae,acronicta-quadrata|acronicta-strigulata,Acronictinae,,
 1970,Trichordestra,lilacina,Aster Cutworm Moth,93-2889,"(Harvey, 1874)",Noctuidae,trichordestra-liquida|apamea-alia,Noctuinae,,Hadenini
 1971,Andropolia,contacta,Canadian Giant Moth,93-2681,"(Walker, 1856)",Noctuidae,andropolia-aedon|polia-propodea,Noctuinae,,Xylenini
 1972,Lasionycta,mutilata,,93-2975,"(Smith, 1898)",Noctuidae,hada-sutrina|lasionycta-haida|lasionycta-taigata,Noctuinae,,Eriopygini
 1973,Leucoma,salicis,Satin Moth,93-0170,"(Linnaeus, 1758)",Erebidae,hyphantria-cunea|spilosoma-virginica,Lymantriinae,,Leucomini
 1974,Apamea,impulsa,,93-2311,"(Guenée, 1852)",Noctuidae,melanchra-assimilis|melanapamea-mixta,Noctuinae,,Apameini
 1975,Diarsia,calgary,,93-3531,"(Smith, 1898)",Noctuidae,hillia-iris|diarsia-esurialis,Noctuinae,,Noctuini
-1976,Euxoa,extranea,,93-3341,"(Smith, [1888])",Noctuidae,sympistis-glennyi|euxoa-altens|euxoa-simulata,Noctuinae,,Noctuini
+1976,Euxoa,extranea,,93-3341,"(Smith, 1888)",Noctuidae,sympistis-glennyi|euxoa-altens|euxoa-simulata,Noctuinae,,Noctuini
 1977,Cucullia,similaris,,93-1506,"Smith, 1892",Noctuidae,cucullia-florea|cucullia-postera|cucullia-montanae,Cuculliinae,,
 1978,Hypsocompe,permaculata,Many-spotted Tiger Moth,93-0321,"(Packard, 1872)",Erebidae,spilosoma-virginica|estigmene-acrea,Arctiinae,,Arctiini
 1979,Leucania,oregona,Oregon Wainscot Moth,93-2953.1,"Smith, 1902",Noctuidae,leucania-multilinea|leucania-farcta,Noctuinae,,Leucaniini
@@ -625,7 +625,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 2009,Catocala,ilia,Ilia Underwing Moth,93-0792,"(Cramer, [1775])",Erebidae,catocala-aholibah,Erebinae,,Catocalini
 2010,Feltia,subgothica,Subgothic Dart Moth,93-3501,"(Haworth, 1809)",Noctuidae,striacosta-albicosta|feltia-herilis|feltia-jaculifera,Noctuinae,,Noctuini
 2011,Apantesis,speciosa,,93-0248,"(Möschler, 1864)",Erebidae,apantesis-quenseli|apantesis-virguncula,Arctiinae,,Arctiini
-2012,Acronicta,perdita,,93-1482,"Grote, 1874",Noctuidae,acronicta-impressa,Acronictinae,,
+2012,Acronicta,perdita,,93-1482,"(Grote, 1874)",Noctuidae,acronicta-impressa,Acronictinae,,
 2013,Eupsilia,tristigmata,Three-Spotted Sallow Moth,93-2590,"(Grote, 1877)",Noctuidae,,Noctuinae,,Xylenini
 2014,Tolype,distincta,,MONA 7677,"French, 1890",Lasiocampidae,tolype-laricis,Poecilocampinae,,Macromphaliini
 2015,Syngrapha,octoscripta,Dusky Silver Y Moth,93-1212,"(Grote, 1874)",Noctuidae,syngrapha-interrogationis|syngrapha-abstrusa|syngrapha-alias|syngrapha-angulidens,Plusiinae,,Plusiini
@@ -659,7 +659,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 2046,Schinia,florida,Primrose Moth,93-2082,"(Guenée, 1852)",Noctuidae,schinia-lynda,Heliothinae,,
 2047,Cycnia,tenera,Delicate Cycnia Moth,93-0404,"Hübner, 1818",Erebidae,cycnia-oregonensis,Arctiinae,,Arctiini
 2048,Catabena,lineolata,Fine-lined Sallow Moth,93-1765,"Walker, 1865",Noctuidae,sympistis-major|sympistis-orbicularis|sympistis-lacticollis,Oncocnemidinae,,
-2049,Sympistis,satanella,,93-1803,"(Troubridge & Crabo, (1999))",Noctuidae,sympistis-parvacana|sympistis-apep,Oncocnemidinae,,
+2049,Sympistis,satanella,,93-1803,"(Troubridge & Crabo, 1998)",Noctuidae,sympistis-parvacana|sympistis-apep,Oncocnemidinae,,
 2050,Sympistis,simplex,,93-1832,"(Smith, 1888)",Noctuidae,sympistis-sesmu|sympistis-seth|sympistis-incubus,Oncocnemidinae,,
 2051,Rhizagrotis,stylata,,93-2689,"(Smith, 1893)",Noctuidae,andropolia-diversilineata,Noctuinae,,Xylenini
 2052,Lasionycta,silacea,,93-3008,"Crabo & Lafontaine, 2009",Noctuidae,lasionycta-promulsa,Noctuinae,,Eriopygini
@@ -671,7 +671,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 2058,Melanapamea,mixta,,93-2362,"(Grote, 1881)",Noctuidae,aseptis-fanatica|apamea-impulsa|melanchra-pulverulenta|apamea-plutonia,Noctuinae,,Apameini
 2059,Alypia,ridingsii,Ridings' Forester Moth,93-1982,"Grote, 1865",Noctuidae,androloma-maccullochii,Agaristinae,,
 2060,Chelis,sordida,,93-0233,"(McDunnough, 1921)",Erebidae,apantesis-quenseli|apantesis-elongata,Arctiinae,,Arctiini
-2061,Lacinipolia,olivacea,Olive Arches Moth,93-3053,"(Morrison, 1874)",Noctuidae,lacinipolia-rectilinea|lacinipolia-davena|lacinipolia-comis|lacinipolia-bucketti,Noctuinae,,Eriopygini
+2061,Lacinipolia,olivacea,Olive Arches Moth,93-3053,"(Morrison, 1875)",Noctuidae,lacinipolia-rectilinea|lacinipolia-davena|lacinipolia-comis|lacinipolia-bucketti,Noctuinae,,Eriopygini
 2062,Papaipema,limata,,93-2487.1n,"Bird, 1908",Noctuidae,papaipema-harrisii|papaipema-insulidens|hydroeciodes-serrata,Noctuinae,,Apameini
 2063,Copablepharon,atrinotum,,93-3288,"Crabo & Lafontaine, 2004",Noctuidae,copablepharon-absidum,Noctuinae,,Noctuini
 2064,Orthosia,pacifica,,93-2777,"(Harvey, 1874)",Noctuidae,orthosia-behrensiana|cissusa-indiscreta|orthosia-hibisci,Noctuinae,,Orthosiini
@@ -689,7 +689,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 2076,Parabagrotis,sulinaris,,93-3647,"Lafontaine, 1998",Noctuidae,parabagrotis-formalis|pseudohermonassa-flavotincta,Noctuinae,,Noctuini
 2077,Papaipema,sauzalitae,Figwort Stem Borer Moth,93-2500.1n,"(Grote, 1875)",Noctuidae,papaipema-insulidens,Noctuinae,,Apameini
 2078,Stretchia,muricina,,93-2758,"(Grote, 1876)",Noctuidae,stretchia-plusiaeformis|stretchia-prima,Noctuinae,,Orthosiini
-2079,Euxoa,intrita,,93-3360,"(Morrison, 1874)",Noctuidae,euxoa-rufula|euxoa-difformis,Noctuinae,,Noctuini
+2079,Euxoa,intrita,,93-3360,"(Morrison, 1875)",Noctuidae,euxoa-rufula|euxoa-difformis,Noctuinae,,Noctuini
 2080,Ufeus,hulstii,,93-2711,"Smith, 1908",Noctuidae,ufeus-satyricus,Noctuinae,,Xylenini
 2081,Prognorisma,substrigata,,93-3625,"(Smith, 1895)",Noctuidae,feltia-jaculifera,Noctuinae,,Noctuini
 2082,Catocala,briseis,Briseis Underwing Moth,93-0804,"Edwards, 1864",Erebidae,catocala-californica|catocala-cleopatra|catocala-grotiana|catocala-semirelicta,Erebinae,,Catocalini
@@ -715,12 +715,12 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 2103,Condica,albolabes,,93-1994,"(Grote, 1880)",Noctuidae,properigea-albimacula|aseptis-ethnica|aseptis-fumosa,Condicinae,,
 2104,Lacinipolia,longiclava,,93-3021,"(Smith, 1891)",Noctuidae,lacinipolia-pensilis|lacinipolia-rectilinea,Noctuinae,,Eriopygini
 2105,Euxoa,tocoyae,,93-3370,"(Smith, 1900)",Noctuidae,euxoa-nostra|euxoa-scotogrammoides|euxoa-comosa,Noctuinae,,Noctuini
-2106,Sympistis,greyi,,93-1950,"(Troubridge & Crabo, (1999))",Noctuidae,sympistis-ragani|sympistis-pallidior|sympistis-figurata|sympistis-semicollaris,Oncocnemidinae,,
+2106,Sympistis,greyi,,93-1950,"(Troubridge & Crabo, 1998)",Noctuidae,sympistis-ragani|sympistis-pallidior|sympistis-figurata|sympistis-semicollaris,Oncocnemidinae,,
 2107,Egira,simplex,,93-2789,"(Walker, 1865)",Noctuidae,egira-crucialis,Noctuinae,,Orthosiini
 2108,Schinia,tertia,,93-2158,"(Grote, 1874)",Noctuidae,schinia-albafascia|tarache-areli,Heliothinae,,
 2109,Diarsia,rosaria,,93-3535,"(Grote, 1878)",Noctuidae,lycophotia-phyllophora|abagrotis-apposita|xestia-xanthographa|diarsia-rubifera,Noctuinae,,Noctuini
 2110,Globia,oblonga,Oblong Sedge Borer Moth,93-2438,"(Grote, 1882)",Noctuidae,globia-subflava,Noctuinae,,Apameini
-2111,Euxoa,flavicollis,,93-3483,"(Smith, [1888])",Noctuidae,euxoa-ridingsiana|euxoa-perolivalis,Noctuinae,,Noctuini
+2111,Euxoa,flavicollis,,93-3483,"(Smith, 1888)",Noctuidae,euxoa-ridingsiana|euxoa-perolivalis,Noctuinae,,Noctuini
 2112,Tesagrotis,atrifrons,,93-3636,"(Grote, 1873)",Noctuidae,tesagrotis-corrodera|tesagrotis-amia|tesagrotis-piscipellis,Noctuinae,,Noctuini
 2113,Xestia,mixta,,93-3597,"(Walker, 1856)",Noctuidae,acronicta-fragilis|xestia-speciosa|xestia-perquiritata,Noctuinae,,Noctuini
 2114,Idia,immaculalis,,93-0486,"(Hulst, 1886)",Erebidae,idia-occidentalis,Herminiinae,,
@@ -739,17 +739,17 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 2127,Sunira,bicolorago,Bicolored Sallow Moth,93-2616,"(Guenée, 1852)",Noctuidae,sunira-verberata|sunira-decipiens,Noctuinae,,Xylenini
 2128,Syngrapha,interrogationis,,93-1216,"(Linnaeus, 1758)",Noctuidae,syngrapha-celsa|syngrapha-alias|syngrapha-angulidens|syngrapha-octoscripta|syngrapha-surena,Plusiinae,,Plusiini
 2129,Sympistis,anweileri,,93-1912,"Troubridge & Lafontaine, 2008",Noctuidae,sympistis-dentata|sympistis-californiae,Oncocnemidinae,,
-2130,Notodonta,manitou,,93-0015.1,"Neumögen & Dyar, 1893",Notodontidae,notodonta-pacifica,Notodontinae,,
+2130,Notodonta,manitou,,93-0015.1,"Neumoegen & Dyar, 1893",Notodontidae,notodonta-pacifica,Notodontinae,,
 2131,Euxoa,messoria,Reaper Dart Moth,93-3319,"(Harris, 1841)",Noctuidae,euxoa-terrenus|euxoa-olivia|euxoa-septentrionalis,Noctuinae,,Noctuini
 2132,Homorthodes,discreta,,93-3092,"(Barnes & McDunnough, 1916)",Noctuidae,homorthodes-carneola|caradrina-anotha|anhimella-contrahens,Noctuinae,,Eriopygini
-2133,Catocala,unijuga,Once-married Underwing Moth,93-0797,"Walker, 1858",Erebidae,catocala-semirelicta,Erebinae,,Catocalini
+2133,Catocala,unijuga,Once-married Underwing Moth,93-0797,"Walker, [1858]",Erebidae,catocala-semirelicta,Erebinae,,Catocalini
 2134,Anarta,nigrolunata,,93-2823,"Packard, 1867",Noctuidae,sympistis-heliophila|sympistis-zetterstedtii,Noctuinae,,Hadenini
 2136,Schinia,argentifascia,,93-2163,"Barnes & McDunnough, 1912",Noctuidae,schinia-walsinghami,Heliothinae,,
 2137,Bleptina,caradrinalis,Bent-winged Owlet Moth,93-0520,"Guenée, 1854",Erebidae,hemeroplanis-historialis|tetanolita-palligera|phalaenostola-hanhami,Herminiinae,,
 2138,Papestra,brenda,,93-2895,"(Barnes & McDunnough, 1916)",Noctuidae,eurois-nigra|papestra-cristifera|papestra-invalida|spiramater-lutra,Noctuinae,,Hadenini
 2139,Apantesis,virgo,Virgin Tiger Moth,93-0244,"(Linnaeus, 1758)",Erebidae,apantesis-doris|apantesis-parthenice,Arctiinae,,Arctiini
-2141,Euclidia,cuspidea,Toothed Somberwing Moth,93-0929,"Hübner, 1818",Erebidae,euclidia-ardita,Erebinae,,Euclidiini
-2142,Xestia,perquiritata,,93-3606,"(Morrison, 1874)",Noctuidae,xestia-mixta|xestia-speciosa|xestia-lupa|cosmia-elisae,Noctuinae,,Noctuini
+2141,Euclidia,cuspidea,Toothed Somberwing Moth,93-0929,"(Hübner, 1818)",Erebidae,euclidia-ardita,Erebinae,,Euclidiini
+2142,Xestia,perquiritata,,93-3606,"(Morrison, 1875)",Noctuidae,xestia-mixta|xestia-speciosa|xestia-lupa|cosmia-elisae,Noctuinae,,Noctuini
 2143,Neoligia,subjuncta,,93-2392,"(Smith, 1898)",Noctuidae,neoligia-invenusta,Noctuinae,,Apameini
 2144,Acronicta,lanceolaria,,93-1491.4,"(Grote, 1875)",Noctuidae,acronicta-cyanescens|acronicta-oblinita,Acronictinae,,
 2145,Lithophane,pertorrida,,93-2579,"(McDunnough, 1942)",Noctuidae,lithophane-georgii|lithophane-baileyi,Noctuinae,,Xylenini
@@ -801,13 +801,13 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 2193,Apamea,albina,,93-2335,"(Grote, 1874)",Noctuidae,apamea-amputatrix,Noctuinae,,Apameini
 2194,Parastichtis,suspecta,,93-2625,"(Hübner, [1817])",Noctuidae,hillia-iris|brachylomia-thula|diarsia-dislocata,Noctuinae,,Xylenini
 2195,Mycterophora,rubricans,,93-0678,"Barnes & McDunnough, 1918",Erebidae,mycterophora-longipalpata|mycterophora-monticola,Boletobiinae,,Boletobiini
-2196,Brachylomia,populi,,93-2653,"Strecker, 1898",Noctuidae,raphia-frater|brachylomia-elda,Noctuinae,,Xylenini
+2196,Brachylomia,populi,,93-2653,"(Strecker, 1898)",Noctuidae,raphia-frater|brachylomia-elda,Noctuinae,,Xylenini
 2197,Schinia,mortua,,93-2126,"(Grote, 1865)",Noctuidae,schinia-jaguarina|schinia-arcigera,Heliothinae,,
 2198,Orgyia,antiqua,Rusty Tussock Moth,93-0160,"(Linnaeus, 1758)",Erebidae,orgyia-pseudotsugata,Lymantriinae,,Orgyiini
 2199,Hadena,ectrapela,,93-2919,"(Smith, 1898)",Noctuidae,hadena-caelestis|hada-sutrina|hadena-capsularis,Noctuinae,,Hadenini
-2201,Sympistis,zetterstedtii,,93-1931,"(Aurivillius, 1890)",Noctuidae,sympistis-heliophila|xestia-bryanti|anarta-nigrolunata,Oncocnemidinae,,
+2201,Sympistis,zetterstedtii,,93-1931,"(Staudinger, 1857)",Noctuidae,sympistis-heliophila|xestia-bryanti|anarta-nigrolunata,Oncocnemidinae,,
 2202,Homoglaea,hircina,Goat Sallow Moth,93-2527,"Morrison, 1876",Noctuidae,homoglaea-californica|homoglaea-carbonaria,Noctuinae,,Xylenini
-2203,Catocala,californica,,93-0803,"(Edwards, 1864)",Erebidae,catocala-briseis|catocala-faustina|catocala-junctura|catocala-semirelicta|catocala-cleopatra,Erebinae,,Catocalini
+2203,Catocala,californica,,93-0803,"Edwards, 1864",Erebidae,catocala-briseis|catocala-faustina|catocala-junctura|catocala-semirelicta|catocala-cleopatra,Erebinae,,Catocalini
 2204,Anaplectoides,pressus,Dappled Dart Moth,93-3565,"(Grote, 1874)",Noctuidae,xestia-speciosa|aplectoides-condita|xestia-homogena,Noctuinae,,Noctuini
 2205,Eosphoropteryx,thyatyroides,Pink-patched Looper Moth,93-1187,"(Guenée, 1852)",Noctuidae,euthyatira-pudens,Plusiinae,,Plusiini
 2206,Euxoa,rockburnei,,93-3380,"Hardwick, 1973",Noctuidae,euxoa-albipennis|euxoa-campestris|euxoa-lillooet|euxoa-declarata,Noctuinae,,Noctuini
@@ -817,9 +817,9 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 2210,Euxoa,atristrigata,,93-3470,"(Smith, 1890)",Noctuidae,protogygia-postera|euxoa-nevada|euxoa-subandera|agrotis-venerabilis,Noctuinae,,Noctuini
 2211,Hyalophora,gloveri,Glover's Silkmoth,MONA 7769,"(Strecker, 1872)",Saturniidae,hyalophora-euryalus,Saturniinae,,Attacini
 2212,Ponometia,binocula,Prairie Bird-dropping Moth,93-1313,"(Grote, 1875)",Noctuidae,ponometia-candefacta|tarache-arida|acontia-coquillettii|ponometia-elegantula|acontia-cretata,Acontiinae,,Acontiini
-2213,Syngrapha,orophila,,93-1221,"Hampson, 1908",Noctuidae,syngrapha-diasema|syngrapha-borea,Plusiinae,,Plusiini
+2213,Syngrapha,orophila,,93-1221,"(Hampson, 1908)",Noctuidae,syngrapha-diasema|syngrapha-borea,Plusiinae,,Plusiini
 2214,Euxoa,moerens,,93-3449,"(Grote, 1883)",Noctuidae,euxoa-dodi|euxoa-latro|euxoa-difformis|euxoa-mitis,Noctuinae,,Noctuini
-2215,Zanclognatha,jacchusalis,,93-0500,"(Walker, 1857)",Erebidae,phalaenostola-hanhami|chytolita-morbidalis,Herminiinae,,
+2215,Zanclognatha,jacchusalis,,93-0500,"(Walker, 1859)",Erebidae,phalaenostola-hanhami|chytolita-morbidalis,Herminiinae,,
 2216,Euxoa,castanea,,93-3433,"Lafontaine, 1981",Noctuidae,euxoa-idahoensis|euxoa-costata,Noctuinae,,Noctuini
 2218,Apamea,cogitata,Thoughtful Apamea Moth,93-2345,"(Smith, 1891)",Noctuidae,euxoa-excogita|apamea-scoparia|helotropha-reniformis|mesapamea-secalis,Noctuinae,,Apameini
 2219,Drasteria,adumbrata,Shadowy Arches Moth,93-0910,"(Behr, 1870)",Erebidae,drasteria-hudsonica|drasteria-petricola|drasteria-divergens,Erebinae,,Melipotini
@@ -837,14 +837,14 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 2231,Mythimna,oxygala,Lesser Wainscot Moth,93-2933,"(Grote, 1881)",Noctuidae,hypocoena-inquinata|neleucania-praegracilis|benjaminiola-colorada|leucania-farcta|mythimna-yuconensis|photedes-defecta,Noctuinae,,Leucaniini
 2232,Euxoa,cinereopallidus,,93-3472,"(Smith, 1903)",Noctuidae,euxoa-cicatricosa|euxoa-dargo|sympistis-sesmu|epidemas-cinerea,Noctuinae,,Noctuini
 2233,Lophocampa,maculata,Spotted Tussock Moth,93-0373,"Harris, 1841",Erebidae,lophocampa-argentata,Arctiinae,,Arctiini
-2234,Panthea,acronyctoides,Black Zigzag Moth,93-1398,"(Walker, 1861)",Noctuidae,panthea-virginarius,Pantheinae,,
+2234,Panthea,acronyctoides,Black Zigzag Moth,93-1398,"(Walker, in: d'Urban, 1861)",Noctuidae,panthea-virginarius,Pantheinae,,
 2236,Trichordestra,liquida,,93-2890,"(Grote, 1881)",Noctuidae,trichordestra-tacoma|trichordestra-lilacina|trichordestra-dodii,Noctuinae,,Hadenini
 2237,Eueretagrotis,perattentus,Two-spot Dart Moth,93-3569,"(Grote, 1876)",Noctuidae,agnorisma-bugrai|pseudohermonassa-tenuicula,Noctuinae,,Noctuini
-2238,Tesagrotis,amia,,93-3639,"(Dyar, 1903)",Noctuidae,tesagrotis-piscipellis|tesagrotis-atrifrons|sympistis-astrigata,Noctuinae,,Noctuini
+2238,Tesagrotis,amia,,93-3639,"(Grote, 1878)",Noctuidae,tesagrotis-piscipellis|tesagrotis-atrifrons|sympistis-astrigata,Noctuinae,,Noctuini
 2239,Heliocheilus,paradoxus,Paradoxical Grass Moth,93-2058,"Grote, 1865",Noctuidae,helicoverpa-zea,Heliothinae,,
 2240,Oligia,violacea,,93-2380,"(Grote, 1881)",Noctuidae,oligia-rampartensis,Noctuinae,,Apameini
 2241,Plusia,nichollae,,93-1237,"(Hampson, 1913)",Noctuidae,plusia-putnami|autographa-metallica,Plusiinae,,Plusiini
-2242,Amphipyra,glabella,Smooth Amphipyra Moth,93-1546,"(Morrison, 1874)",Noctuidae,amphipyra-brunneoatra,Amphipyrinae,,Amphipyrini
+2242,Amphipyra,glabella,Smooth Amphipyra Moth,93-1546,"(Morrison, 1875)",Noctuidae,amphipyra-brunneoatra,Amphipyrinae,,Amphipyrini
 2243,Scotogramma,submarina,,93-2847,"(Grote, 1883)",Noctuidae,anarta-decepta,Noctuinae,,Hadenini
 2244,Helicoverpa,zea,Corn Earworm Moth,93-2045,"(Boddie, 1850)",Noctuidae,pyrrhia-cilisca|heliocheilus-paradoxus|heliothis-phloxiphaga,Heliothinae,,
 2245,Autographa,bimaculata,Two-spotted Looper Moth,93-1200,"(Stephens, 1830)",Noctuidae,chrysodeixis-chalcites|autographa-metallica|autographa-rubidus,Plusiinae,,Plusiini
@@ -856,7 +856,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 2251,Sympistis,extremis,,93-1920,"(Smith, 1890)",Noctuidae,sympistis-sokar,Oncocnemidinae,,
 2252,Acronicta,mansueta,Gentle Dagger,93-1427.4,"(Smith, 1897)",Noctuidae,acronicta-funeralis,Acronictinae,,
 2253,Anarta,trifolii,Nutmeg Moth,93-2826,"(Hufnagel, 1766)",Noctuidae,anarta-mutata|tridepia-nova|anarta-decepta|anarta-hamata|apamea-lutosa,Noctuinae,,Hadenini
-2254,Caradrina,montana,Civil Rustic Moth,93-2264.1,"(Bremer, 1861)",Noctuidae,caradrina-atrostriga|caradrina-meralis,Noctuinae,,Caradrinini
+2254,Caradrina,montana,Civil Rustic Moth,93-2264.1,"Bremer, 1861",Noctuidae,caradrina-atrostriga|caradrina-meralis,Noctuinae,,Caradrinini
 2255,Trichopolia,curtica,,93-3103,"(Smith, 1890)",Noctuidae,euxoa-difformis|lacinipolia-meditata|trichopolia-incincta|trichopolia-rufula|trichopolia-eureka|selicanis-cinereola,Noctuinae,,Eriopygini
 2256,Enargia,fausta,,93-2676,"Schmidt, 2010",Noctuidae,enargia-infumata|enargia-decolor,Noctuinae,,Xylenini
 2257,Furcula,cinereoides,,93-0025.1,"(Dyar, 1890)",Notodontidae,furcula-scolopendrina,Cerurinae,,
@@ -889,23 +889,23 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 2284,Cucullia,florea,Gray-hooded Owlet Moth,93-1508,"Guenée, 1852",Noctuidae,dolocucullia-dentilinea|cucullia-intermedia|cucullia-postera|cucullia-similaris,Cuculliinae,,
 2285,Ctenucha,rubroscapus,Red-shouldered Ctenucha Moth,93-0437,"(Ménétriés, 1857)",Erebidae,ctenucha-virginica|cisseps-fulvicollis,Arctiinae,,Arctiini
 2286,Mesogona,subcuprea,,93-2612,"Crabo & Hammond, [1998]",Noctuidae,mesogona-rubra|mesogona-olivata,Noctuinae,,Xylenini
-2287,Apantesis,margo,,93-0251,"Schmidt, 2009",Erebidae,apantesis-obliterata|apantesis-elongata|apantesis-williamsii|apantesis-yukona,Arctiinae,,Arctiini
+2287,Apantesis,margo,,93-0251,"(Schmidt, 2009)",Erebidae,apantesis-obliterata|apantesis-elongata|apantesis-williamsii|apantesis-yukona,Arctiinae,,Arctiini
 2288,Euxoa,costata,,93-3432,"(Grote, 1876)",Noctuidae,euxoa-castanea|euxoa-idahoensis,Noctuinae,,Noctuini
 2289,Sympistis,tenuifascia,,93-1807,"(Smith, 1888)",Noctuidae,sympistis-parvanigra|sympistis-apep,Oncocnemidinae,,
-2290,Drasteria,pallescens,,93-0900,"(Behr, 1870)",Erebidae,melipotis-jucunda,Erebinae,,Melipotini
+2290,Drasteria,pallescens,,93-0900,"(Grote & Robinson, 1866)",Erebidae,melipotis-jucunda,Erebinae,,Melipotini
 2291,Lasionycta,caesia,,93-3001,"Crabo & Lafontaine, 2009",Noctuidae,lasionycta-uniformis|lasionycta-gelida,Noctuinae,,Eriopygini
 2292,Lasionycta,macleani,,93-3006,"(McDunnough, 1927)",Noctuidae,lasionycta-promulsa|lasionycta-pulverea,Noctuinae,,Eriopygini
 2293,Sphinx,dollii,Doll's Sphinx Moth,MONA 7813,"Neumoegen, 1881",Sphingidae,sphinx-sequoiae,Sphinginae,,Sphingini
 2294,Panthea,virginarius,,93-1399,"(Grote, 1880)",Noctuidae,panthea-acronyctoides|panthea-gigantea,Pantheinae,,
 2296,Apamea,plutonia,Dusky Apamea Moth,93-2304,"(Grote, 1883)",Noctuidae,apamea-commoda|apamea-indocilis|melanapamea-mixta,Noctuinae,,Apameini
-2297,Xestia,atrata,,93-3600,"(Morrison, 1874)",Noctuidae,graphiphora-augur|xestia-ursae,Noctuinae,,Noctuini
+2297,Xestia,atrata,,93-3600,"(Morrison, 1875)",Noctuidae,graphiphora-augur|xestia-ursae,Noctuinae,,Noctuini
 2298,Xestia,okakensis,,93-3604,"(Packard, 1867)",Noctuidae,xestia-tecta,Noctuinae,,Noctuini
 2299,Anarta,hamata,,93-2830,"(McDunnough, 1930)",Noctuidae,anarta-trifolii|anarta-columbica,Noctuinae,,Hadenini
 2300,Fishia,connecta,,93-2692,"(Smith, 1894)",Noctuidae,apamea-burgessi|fishia-discors|oligia-divesta|fishia-nigrescens,Noctuinae,,Xylenini
 2301,Egira,cognata,,93-2792,"(Smith, 1894)",Noctuidae,egira-februalis,Noctuinae,,Orthosiini
 2302,Nedra,hoeffleri,,93-2286,"Clarke, 1940",Noctuidae,nedra-stewarti,Noctuinae,,Actinotiini
-2303,Trichopolia,incincta,Banded Quaker Moth,93-3105,"(Morrison, 1874)",Noctuidae,trichopolia-curtica,Noctuinae,,Eriopygini
-2304,Apantesis,blakei,,93-0269,"(Grote, 1864)",Erebidae,apantesis-williamsii|apantesis-nevadensis|apantesis-obliterata,Arctiinae,,Arctiini
+2303,Trichopolia,incincta,Banded Quaker Moth,93-3105,"(Morrison, 1875)",Noctuidae,trichopolia-curtica,Noctuinae,,Eriopygini
+2304,Apantesis,blakei,,93-0269,"(Grote, 1865)",Erebidae,apantesis-williamsii|apantesis-nevadensis|apantesis-obliterata,Arctiinae,,Arctiini
 2305,Coranarta,luteola,,93-2863,"(Grote & Robinson, 1865)",Noctuidae,coranarta-macrostigma,Noctuinae,,Hadenini
 2306,Meganola,minuscula,Confused Meganola Moth,93-1121,"(Zeller, 1872)",Nolidae,nola-minna|clemensia-umbrata,Nolinae,,
 2307,Lithophane,baileyi,Bailey's Pinion Moth,93-2549,"Grote, 1877",Noctuidae,lithophane-pexata|lithophane-pertorrida,Noctuinae,,Xylenini
@@ -937,7 +937,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 2334,Ascalapha,odorata,Black Witch Moth,93-0759,"(Linnaeus, 1758)",Erebidae,,Erebinae,,Thermesiini
 2335,Sideridis,rosea,Rosewing Moth,93-2906,"(Harvey, 1874)",Noctuidae,,Noctuinae,,Hadenini
 2336,Leptarctia,californiae,,93-0336,"(Walker, 1855)",Erebidae,,Arctiinae,,Arctiini
-2337,Pseudothyatira,cymatophoroides,Tufted Thyatirid Moth,MONA 6237,"Guenée, 1852",Drepanidae,,Thyatirinae,,Habrosynini
+2337,Pseudothyatira,cymatophoroides,Tufted Thyatirid Moth,MONA 6237,"(Guenée, 1852)",Drepanidae,,Thyatirinae,,Habrosynini
 2338,Spodoptera,praefica,Western Yellowstriped Armyworm Moth,93-2217,"(Grote, 1875)",Noctuidae,,Noctuinae,,Prodeniini
 2339,Polychrysia,esmeralda,,93-1182,"(Oberthür, 1880)",Noctuidae,,Plusiinae,,Plusiini
 2340,Ectypia,clio,Clio Tiger Moth,93-0422,"(Packard, 1864)",Erebidae,,Arctiinae,,Arctiini
@@ -961,10 +961,10 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 2360,Euxoa,bicollaris,,93-3417,"(Grote, 1878)",Noctuidae,,Noctuinae,,Noctuini
 2361,Dargida,procinctus,Olive Green Cutworm Moth,93-2925,"(Grote, 1873)",Noctuidae,,Noctuinae,,Hadenini
 2362,Xestia,fabulosa,,93-3607,"(Ferguson, 1965)",Noctuidae,xestia-homogena,Noctuinae,,Noctuini
-2363,Anarta,edwardsii,Edwards' Beach Moth,93-2842,"(Smith, [1888])",Noctuidae,,Noctuinae,,Hadenini
-2364,Hadena,variolata,,93-2910,"(Smith, [1888])",Noctuidae,,Noctuinae,,Hadenini
+2363,Anarta,edwardsii,Edwards' Beach Moth,93-2842,"(Smith, 1888)",Noctuidae,,Noctuinae,,Hadenini
+2364,Hadena,variolata,,93-2910,"(Smith, 1888)",Noctuidae,,Noctuinae,,Hadenini
 2365,Euproserpinus,wiesti,,MONA 7882,"Sperry, 1939",Sphingidae,,Macroglossinae,,Dilophonotini
-2367,Plagiomimicus,dimidiata,,93-1648,"Grote, 1877",Noctuidae,,Stiriinae,,Stiriini
+2367,Plagiomimicus,dimidiata,,93-1648,"(Grote, 1877)",Noctuidae,,Stiriinae,,Stiriini
 2368,Sympistis,viriditincta,,93-1810,"(Smith, 1894)",Noctuidae,,Oncocnemidinae,,
 2369,Zotheca,tranquilla,Elder Moth,93-2673,"Grote, 1874",Noctuidae,plagiomimicus-spumosum|chloridea-virescens,Noctuinae,,Xylenini
 2370,Euxoa,tristicula,,93-3342,"(Morrison, 1876)",Noctuidae,euxoa-silens,Noctuinae,,Noctuini
@@ -974,12 +974,12 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 2374,Xestia,maculata,,93-3595,"(Smith, 1893)",Noctuidae,,Noctuinae,,Noctuini
 2375,Condica,mersa,,93-1993,"(Morrison, 1875)",Noctuidae,,Condicinae,,
 2376,Acopa,perpallida,,93-2204.52,"Grote, 1878",Noctuidae,,Noctuinae,,Bryophilini
-2377,Hypena,bijugalis,Dimorphic Bomolocha Moth,93-0564,"(Walker, 1859)",Erebidae,,Hypeninae,,
+2377,Hypena,bijugalis,Dimorphic Bomolocha Moth,93-0564,"Walker, 1859",Erebidae,,Hypeninae,,
 2378,Diachrysia,aereoides,Dark-spotted Looper Moth,93-1178,"(Grote, 1864)",Noctuidae,,Plusiinae,,Plusiini
 2379,Clostera,albosigma,Sigmoid Prominent Moth,93-0003,"Fitch, 1856",Notodontidae,,Pygaerinae,,
 2380,Euxoa,silens,Silent Dart Moth,93-3382,"(Grote, 1875)",Noctuidae,euxoa-xasta|euxoa-absona|euxoa-tristicula,Noctuinae,,Noctuini
 2381,Homorthodes,hanhami,,93-3096,"(Barnes & McDunnough, 1911)",Noctuidae,,Noctuinae,,Eriopygini
-2382,Acronicta,marmorata,Marble Dagger Moth,93-1419.78,"Smith, 1897",Noctuidae,,Acronictinae,,
+2382,Acronicta,marmorata,Marble Dagger Moth,93-1419.78,"(Smith, 1897)",Noctuidae,,Acronictinae,,
 2383,Adelphagrotis,stellaris,,93-3640,"(Grote, 1880)",Noctuidae,,Noctuinae,,Noctuini
 2384,Phobolosia,anfracta,,93-0654,"(H. Edwards, 1881)",Erebidae,,Scolecocampinae,,
 2385,Mythimna,unipuncta,Armyworm Moth,93-2935,"(Haworth, 1809)",Noctuidae,,Noctuinae,,Leucaniini
@@ -1002,7 +1002,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 2402,Tyria,jacobaeae,Cinnabar Moth,93-0347,"(Linnaeus, 1758)",Erebidae,,Arctiinae,,Arctiini
 2404,Scoliopteryx,libatrix,Herald Moth,93-0601,"(Linnaeus, 1758)",Erebidae,,Scoliopteryginae,,Scoliopterygini
 2406,Hillia,maida,,93-2623,"(Dyar, 1904)",Noctuidae,orthodes-obscura|aseptis-fanatica,Noctuinae,,Xylenini
-2407,Euxoa,aurulenta,,93-3330,"(Smith, [1888])",Noctuidae,,Noctuinae,,Noctuini
+2407,Euxoa,aurulenta,,93-3330,"(Smith, 1888)",Noctuidae,,Noctuinae,,Noctuini
 2408,Apamea,contradicta,Northern Banded Quaker Moth,93-2354,"(Smith, 1895)",Noctuidae,,Noctuinae,,Apameini
 2409,Orthosia,praeses,,93-2765,"(Grote, 1879)",Noctuidae,,Noctuinae,,Orthosiini
 2410,Euchalcia,albavitta,,93-1180,"(Ottolengui, 1902)",Noctuidae,,Plusiinae,,Plusiini
@@ -1028,7 +1028,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 2430,Sphinx,poecila,Northern Apple Sphinx Moth,MONA 7810.1,"Stephens, 1828",Sphingidae,,Sphinginae,,Sphingini
 2431,Oreta,rosea,Rose Hooktip Moth,MONA 6255,"(Walker, 1855)",Drepanidae,,Drepaninae,,Oretini
 2432,Schinia,meadi,Mead's Flower Moth,93-2078,"(Grote, 1873)",Noctuidae,,Heliothinae,,
-2433,Darapsa,choerilus,Azalea Sphinx Moth,MONA 7886,"(Cramer, [1780])",Sphingidae,,Macroglossinae,,Macroglossini
+2433,Darapsa,choerilus,Azalea Sphinx Moth,MONA 7886,"(Cramer, [1779])",Sphingidae,,Macroglossinae,,Macroglossini
 2434,Hillia,iris,Iris Rover Moth,93-2624,"(Zetterstedt, 1839)",Noctuidae,diarsia-calgary|parastichtis-suspecta,Noctuinae,,Xylenini
 2435,Apamea,maxima,,93-2336,"(Dyar, 1904)",Noctuidae,,Noctuinae,,Apameini
 2436,Phlogophora,periculosa,Brown Angle Shades Moth,93-2292,"Guenée, 1852",Noctuidae,,Noctuinae,,Phlogophorini
@@ -1054,13 +1054,13 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 2456,Apamea,vultuosa,Airy Apamea Moth,93-2303,"(Grote, 1875)",Noctuidae,,Noctuinae,,Apameini
 2457,Trichoplusia,ni,Cabbage Looper Moth,93-1168,"(Hübner, [1803])",Noctuidae,,Plusiinae,,Argyrogrammatini
 2458,Schizura,ipomaeae,Morning-glory Prominent Moth,93-0098,"Doubleday, 1841",Notodontidae,,Heterocampinae,,Heterocampini
-2459,Acronicta,cyanescens,,93-1426,"Hampson, 1909",Noctuidae,acronicta-lanceolaria,Acronictinae,,
+2459,Acronicta,cyanescens,,93-1426,"(Hampson, 1909)",Noctuidae,acronicta-lanceolaria,Acronictinae,,
 2460,Sympistis,saundersiana,Saunders' Sallow Moth,93-1800,"(Grote, 1876)",Noctuidae,,Oncocnemidinae,,
 2461,Agrochola,pulchella,,93-2614,"(Smith, 1900)",Noctuidae,,Noctuinae,,Xylenini
 2462,Hadena,capsularis,Capsule Moth,93-2911,"(Guenée, 1852)",Noctuidae,hadena-ectrapela,Noctuinae,,Hadenini
 2463,Phryganidia,californica,California Oak Moth,93-0138,"Packard, 1864",Notodontidae,,Dioptinae,,
 2464,Fishia,sp,,,,Noctuidae,,Noctuinae,,Xylenini
-2465,Heliothis,proruptus,,93-2051,"Grote, 1875",Noctuidae,,Heliothinae,,
+2465,Heliothis,proruptus,,93-2051,"Grote, 1873",Noctuidae,,Heliothinae,,
 2466,Pseudocopivaleria,sonoma,,93-1555,"(McDunnough, 1941)",Noctuidae,,Amphipyrinae,,Psaphidini
 2467,Abagrotis,nanalis,,93-3666,"(Grote, 1881)",Noctuidae,proxenus-mindara,Noctuinae,,Noctuini
 2468,Sympistis,shirleyae,,93-1939,"Troubridge, 2008",Noctuidae,sympistis-californiae,Oncocnemidinae,,
@@ -1074,7 +1074,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 2477,Galgula,partita,Wedgling Moth,93-2224.5,"Guenée, 1852",Noctuidae,,Noctuinae,,Prodeniini
 2478,Autographa,corusca,Caramel Looper,93-1201,"(Strecker, 1885)",Noctuidae,,Plusiinae,,Plusiini
 2479,Hecatera,dysodea,Small Ranunculus Moth,93-2909,"([Denis & Schiffermüller], 1775)",Noctuidae,pseudobryomima-muscosa|lacinipolia-strigicollis,Noctuinae,,Hadenini
-2481,Catocala,ophelia,,93-0840,"H. Edwards, 1881",Erebidae,catocala-verrilliana|catocala-aholibah,Erebinae,,Catocalini
+2481,Catocala,ophelia,,93-0840,"H. Edwards, 1880",Erebidae,catocala-verrilliana|catocala-aholibah,Erebinae,,Catocalini
 2482,Schinia,gaurae,Clouded Crimson Moth,93-2083,"(J.E. Smith, 1797)",Noctuidae,,Heliothinae,,
 2484,Elaphria,alapallida,Pale-winged Midget Moth,93-2234,"Pogue & Sullivan, 2003",Noctuidae,,Noctuinae,,Elaphriini
 2485,Eudryas,brevipennis,,93-1965,"Stretch, 1872",Noctuidae,,Agaristinae,,
@@ -1087,18 +1087,18 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 2492,Xestia,mustelina,,93-3578,"(Smith, 1900)",Noctuidae,,Noctuinae,,Noctuini
 2493,Lacinipolia,patalis,,93-3077,"(Grote, 1873)",Noctuidae,,Noctuinae,,Eriopygini
 2494,Copablepharon,fuscum,Sand-verbena Moth,93-3287,"Troubridge & Crabo, 1996",Noctuidae,,Noctuinae,,Noctuini
-2495,Euxoa,medialis,Median-banded Dart Moth,93-3354,"(Smith, [1888])",Noctuidae,,Noctuinae,,Noctuini
+2495,Euxoa,medialis,Median-banded Dart Moth,93-3354,"(Smith, 1888)",Noctuidae,,Noctuinae,,Noctuini
 2497,Pyrrharctia,isabella,Isabella Tiger Moth,93-0335,"(J.E. Smith, 1797)",Erebidae,,Arctiinae,,Arctiini
 2498,Ponometia,semiflava,Half-yellow Moth,93-1308,"(Guenée, 1852)",Noctuidae,,Acontiinae,,Acontiini
 2499,Coloradia,pandora,Pandora Pinemoth,MONA 7724,"Blake, 1863",Saturniidae,coloradia-doris,Hemileucinae,,Hemileucini
 2500,Heliothis,belladonna,,93-2052,"(H. Edwards, 1881)",Noctuidae,,Heliothinae,,
-2501,Sympistis,chalybdis,,93-1908,"(Troubridge & Crabo, (1999))",Noctuidae,sympistis-funebris,Oncocnemidinae,,
+2501,Sympistis,chalybdis,,93-1908,"(Troubridge & Crabo, 1998)",Noctuidae,sympistis-funebris,Oncocnemidinae,,
 2502,Deltote,bellicula,Bog Lithacodia Moth,93-1289,"(Hübner, 1818)",Noctuidae,,Eustrotiinae,,
 2503,Euthyatira,semicircularis,,MONA 6241,"(Grote, 1881)",Drepanidae,,Thyatirinae,,Macrothyatirini
 2504,Eumorpha,achemon,Achemon Sphinx Moth,MONA 7861,"(Drury, 1773)",Sphingidae,,Macroglossinae,,Dilophonotini
 2505,Sympistis,perscripta,Scribbled Sallow Moth,93-1797,"(Guenée, 1852)",Noctuidae,,Oncocnemidinae,,
 2506,Stiria,rugifrons,Yellow Sunflower Moth,93-1688,"Grote, 1874",Noctuidae,,Stiriinae,,Stiriini
-2508,Anicla,tepperi,,93-3223,"(Smith, [1888])",Noctuidae,,Noctuinae,,Noctuini
+2508,Anicla,tepperi,,93-3223,"(Smith, 1888)",Noctuidae,,Noctuinae,,Noctuini
 2509,Lacinipolia,renigera,Bristly Cutworm Moth,93-3044,"(Stephens, 1829)",Noctuidae,,Noctuinae,,Eriopygini
 2510,Arctia,plantaginis,Wood Tiger Moth,93-0283,"(Linnaeus, 1758)",Erebidae,,Arctiinae,,Arctiini
 2511,Habrosyne,scripta,Lettered Habrosyne,MONA 6235,"(Gosse, 1840)",Drepanidae,,Thyatirinae,,Habrosynini
@@ -1131,7 +1131,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 2543,Orthosia,arthrolita,,93-2772,"(Harvey, 1875)",Noctuidae,,Noctuinae,,Orthosiini
 2544,Crambidia,casta,Pearly-winged Lichen Moth,93-0225,"(Packard, 1869)",Erebidae,crambidia-cephalica,Arctiinae,,Lithosiini
 2545,Sympistis,umbrifascia,,93-1802,"(Smith, 1894)",Noctuidae,,Oncocnemidinae,,
-2546,Orthosia,terminata,,93-2768,"(Smith, [1888])",Noctuidae,,Noctuinae,,Orthosiini
+2546,Orthosia,terminata,,93-2768,"(Smith, 1888)",Noctuidae,,Noctuinae,,Orthosiini
 2547,Lacanobia,radix,Garden Arches Moth,93-2880,"(Walker, [1857])",Noctuidae,,Noctuinae,,Hadenini
 2549,Catocala,chelidonia,,93-0825,"Grote, 1881",Erebidae,,Erebinae,,Catocalini
 2550,Pleromella,opter,,93-1559,"Dyar, 1921",Noctuidae,pleromelloida-cinerea,Amphipyrinae,,Psaphidini
@@ -1143,7 +1143,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 2556,Bruceia,pulverina,,93-0213,"Neumoegen, 1893",Erebidae,,Arctiinae,,Lithosiini
 2557,Alastria,chico,,93-2288,"Lafontaine & Troubridge, 2004",Noctuidae,apamea-cuculliformis,Noctuinae,,Actinotiini
 2558,Anarta,farnhami,,93-2837,"(Grote, 1873)",Noctuidae,,Noctuinae,,Hadenini
-2559,Antheraea,polyphemus,Polyphemus Moth,MONA 7757,"(Cramer, 1776)",Saturniidae,,Saturniinae,,Saturniini
+2559,Antheraea,polyphemus,Polyphemus Moth,MONA 7757,"(Cramer, [1776])",Saturniidae,,Saturniinae,,Saturniini
 2560,Sympistis,punctilinea,,93-1819,"(Hampson, 1906)",Noctuidae,,Oncocnemidinae,,
 2561,Lophocampa,roseata,,93-0365,"(Walker, 1866)",Erebidae,,Arctiinae,,Arctiini
 2562,Paradiarsia,littoralis,,93-3544,"(Packard, 1867)",Noctuidae,,Noctuinae,,Noctuini
@@ -1156,8 +1156,8 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 2570,Litocala,sexsignata,Litocala Moth,93-0868,"(Harvey, 1875)",Erebidae,,Erebinae,,Melipotini
 2571,Polia,purpurissata,Purple Arches Moth,93-2872,"(Grote, 1864)",Noctuidae,,Noctuinae,,Hadenini
 2572,Properigea,niveirena,,93-2249.49,"(Harvey, 1876)",Noctuidae,,Noctuinae,,
-2573,Sympistis,coprocolor,,93-1793,"(Troubridge & Crabo, (1999))",Noctuidae,,Oncocnemidinae,,
-2574,Hypena,edictalis,,93-0575,"(Walker, 1859)",Erebidae,,Hypeninae,,
+2573,Sympistis,coprocolor,,93-1793,"(Troubridge & Crabo, 1998)",Noctuidae,,Oncocnemidinae,,
+2574,Hypena,edictalis,,93-0575,"Walker, 1859",Erebidae,,Hypeninae,,
 2575,Drasteria,ochracea,,93-0898,"(Behr, 1870)",Erebidae,,Erebinae,,Melipotini
 2576,Sympistis,chionanthi,Fringe-Tree Sallow Moth,93-1906,"(J.E. Smith, 1797)",Noctuidae,,Oncocnemidinae,,
 2577,Dichagyris,grotei,,93-3231,"(Franclemont & Todd, 1983)",Noctuidae,,Noctuinae,,Noctuini
@@ -1165,7 +1165,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 2579,Pleromelloida,cinerea,Ashy Pleromelloida Moth,93-1780,"(Smith, 1904)",Noctuidae,pleromella-opter,Oncocnemidinae,,
 2581,Ochropleura,implecta,Flame-shouldered Dart Moth,93-3529,"Lafontaine, 1998",Noctuidae,,Noctuinae,,Noctuini
 2582,Schinia,unimacula,Rabbitbush Flower Moth,93-2168,"Smith, 1891",Noctuidae,,Heliothinae,,
-2583,Escaria,clauda,,93-2815,"Grote, 1883",Noctuidae,escaria-homogena|hadenella-pergentilis|afotella-cylindrica,Noctuinae,,Hadenini
+2583,Escaria,clauda,,93-2815,"Grote, [1883] 1882",Noctuidae,escaria-homogena|hadenella-pergentilis|afotella-cylindrica,Noctuinae,,Hadenini
 2584,Xestia,oblata,Rosy Dart Moth,93-3575,"(Morrison, 1875)",Noctuidae,,Noctuinae,,Noctuini
 2585,Palthis,angulalis,Dark-spotted Palthis Moth,93-0551,"(Hübner, 1796)",Erebidae,,Herminiinae,,
 2763,Phalaenostola,hanhami,Hanham's Owlet Moth,93-0515,"(Smith, 1899)",Erebidae,zanclognatha-jacchusalis|bleptina-caradrinalis,Herminiinae,,
@@ -1247,14 +1247,14 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 3017,Trichodezia,albovittata,,MONA 7430,"(Guenée, [1858])",Geometridae,,Larentiinae,,Cidariini
 3019,Rheumaptera,hastata,,MONA 7293,"(Linnaeus, 1758)",Geometridae,,Larentiinae,,Rheumapterini
 3021,Rheumaptera,undulata,,MONA 7291,"(Linnaeus, 1758)",Geometridae,,Larentiinae,,Rheumapterini
-3022,Triphosa,haesitata,,MONA 7285,"(Guenée, 1858)",Geometridae,,Larentiinae,,Triphosini
+3022,Triphosa,haesitata,,MONA 7285,"(Guenée, [1858])",Geometridae,,Larentiinae,,Triphosini
 3305,Annaphila,miona,,93-1639.7,"Smith, 1908",Noctuidae,annaphila-lithosina,Stiriinae,,Annaphilini
-3095,Hemithea,aestivaria,,MONA 7083,"(Hübner, 1799)",Geometridae,,Geometrinae,,Hemitheini
+3095,Hemithea,aestivaria,,MONA 7083,"(Hübner, [1799])",Geometridae,,Geometrinae,,Hemitheini
 3097,Archiearis,infans,,MONA 6256,"(Möschler, 1862)",Geometridae,,Archiearinae,,
 3098,Leucobrephos,brephoides,,MONA 6257,"(Walker, 1857)",Geometridae,,Archiearinae,,
 3099,Alsophila,pometaria,,MONA 6258,"(Harris, 1841)",Geometridae,,Ennominae,,Alsophilini
-3100,Nematocampa,resistaria,,MONA 7010,"(Herrich-Schäffer, [1855])",Geometridae,,Ennominae,,Ennomini
-3102,Protitame,virginalis,,MONA 6270,"(Hulst, 1900)",Geometridae,,Ennominae,,Cassymini
+3100,Nematocampa,resistaria,,MONA 7010,"(Herrich-Schäffer, [1856])",Geometridae,,Ennominae,,Ennomini
+3102,Protitame,virginalis,,MONA 6270,"(Hulst, [1901] 1900)",Geometridae,,Ennominae,,Cassymini
 3103,Protitame,subalbaria,,MONA 6266,"(Packard, 1873)",Geometridae,,Ennominae,,Cassymini
 3104,Eumacaria,madopata,,MONA 6272,"(Guenée, [1858])",Geometridae,,Ennominae,,Macariini
 3106,Speranza,brunneata,,MONA 6286,"(Thunberg, 1784)",Geometridae,,Ennominae,,Macariini
@@ -1290,19 +1290,19 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 3221,Drepanulatrix,secundaria,,MONA 6690,"Barnes & McDunnough, 1916",Geometridae,,Ennominae,,Caberini
 3229,Euchlaena,johnsonaria,,MONA 6729,"(Fitch, 1869)",Geometridae,,Ennominae,,Gnophini
 3230,Euchlaena,madusaria,,MONA 6731,"(Walker, 1860)",Geometridae,,Ennominae,,Gnophini
-3232,Euchlaena,tigrinaria,,MONA 6737,"(Guenée, 1858)",Geometridae,,Ennominae,,Gnophini
-3238,Pero,mizon,,MONA 6757,"(Rindge, 1955)",Geometridae,,Ennominae,,Odontoperini
+3232,Euchlaena,tigrinaria,,MONA 6737,"(Guenée, [1858])",Geometridae,,Ennominae,,Gnophini
+3238,Pero,mizon,,MONA 6757,"Rindge, 1955",Geometridae,,Ennominae,,Odontoperini
 3242,Phaeoura,mexicanaria,,MONA 6766,"(Grote, 1883)",Geometridae,,Ennominae,,Nacophorini
 3244,Gabriola,dyari,,MONA 6781,"Taylor, 1904",Geometridae,,Ennominae,,Nacophorini
-3246,Campaea,perlata,,MONA 6796,"(Guenée, 1858)",Geometridae,,Ennominae,,Campaeini
+3246,Campaea,perlata,,MONA 6796,"(Guenée, [1858])",Geometridae,,Ennominae,,Campaeini
 3248,Ennomos,alniaria,,MONA 6797.1,"(Linnaeus, 1758)",Geometridae,,Ennominae,,Ennomini
 3250,Sabulodes,packardata,,MONA 7007,"(Taylor, 1906)",Geometridae,,Ennominae,,Ennomini
 3253,Sabulodes,venata,,MONA 7005,"(Grote, 1883)",Geometridae,,Ennominae,,Ennomini
-3260,Tetracis,pallidata,,MONA 6960.1,"Ferris, 2009",Geometridae,,Ennominae,,Ennomini
+3260,Tetracis,pallidata,,MONA 6960.1,"Ferris, 2010",Geometridae,,Ennominae,,Ennomini
 3262,Tetracis,formosa,,MONA 6958,"(Hulst, 1896)",Geometridae,,Ennominae,,Ennomini
 3263,Tetracis,cervinaria,,MONA 6956,"(Packard, 1871)",Geometridae,,Ennominae,,Ennomini
-3264,Tetracis,pallulata,,MONA 6955,"(Hulst, 1887)",Geometridae,,Ennominae,,Ennomini
-3265,Tetracis,jubararia,,MONA 6954,"(Hulst, 1886)",Geometridae,,Ennominae,,Ennomini
+3264,Tetracis,pallulata,,MONA 6955,"Hulst, 1887",Geometridae,,Ennominae,,Ennomini
+3265,Tetracis,jubararia,,MONA 6954,"Hulst, 1886",Geometridae,,Ennominae,,Ennomini
 3269,Somatolophia,ectrapelaria,,MONA 6945,"(Grossbeck, 1908)",Geometridae,,Ennominae,,Ennomini
 3271,Plataea,n sp,,6926.1,"Shepard, 201X",Geometridae,,Ennominae,,Ennomini
 3272,Plataea,trilinearia,,MONA 6926,"(Packard, 1873)",Geometridae,,Ennominae,,Ennomini
@@ -1310,20 +1310,20 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 3274,Sicya,morsicaria,,MONA 6915,"(Hulst, 1886)",Geometridae,,Ennominae,,Ennomini
 3275,Sicya,macularia,,MONA 6912,"(Harris, 1850)",Geometridae,,Ennominae,,Ennomini
 3278,Nepytia,umbrosaria,,MONA 6899,"(Packard, 1873)",Geometridae,,Ennominae,,Ennomini
-3283,Caripeta,angustiorata,,MONA 6867,"Walker, 1863",Geometridae,,Ennominae,,Ennomini
+3283,Caripeta,angustiorata,,MONA 6867,"Walker, [1863] 1862",Geometridae,,Ennominae,,Ennomini
 3284,Caripeta,aequaliaria,,MONA 6865,"Grote, 1883",Geometridae,,Ennominae,,Ennomini
-3296,Metanema,inatomaria,,MONA 6819,"Guenée, 1858",Geometridae,,Ennominae,,Anagogini
+3296,Metanema,inatomaria,,MONA 6819,"Guenée, [1858]",Geometridae,,Ennominae,,Anagogini
 3303,Hypenodes,fractilinea,Broken-line Hypenodes Moth,93-0662,"(Smith, 1908)",Erebidae,hypenodes-sombrus,Hypenodinae,,
-3304,Hypenodes,sombrus,,93-0664,"(Smith, 1908)",Erebidae,hypenodes-fractilinea,Hypenodinae,,
+3304,Hypenodes,sombrus,,93-0664,"Ferguson, 1954",Erebidae,hypenodes-fractilinea,Hypenodinae,,
 3342,Arctia,brachyptera,,93-0292,"Troubridge & Lafontaine, 2000",Erebidae,,Arctiinae,,Arctiini
-3310,Caripeta,divisata,,MONA 6863,"Walker, 1863",Geometridae,,Ennominae,,Ennomini
+3310,Caripeta,divisata,,MONA 6863,"Walker, [1863] 1862",Geometridae,,Ennominae,,Ennomini
 3311,Catocala,piatrix,Penitent Underwing Moth,93-0762,"Grote, 1864",Erebidae,catocala-neogama,Erebinae,,Catocalini
 3312,Tarache,acerba,,93-1368,"(H. Edwards, 1881)",Noctuidae,,Acontiinae,,Acontiini
 3313,Lasionycta,staudingeri,,93-2992,"(Aurivillius, 1891)",Noctuidae,,Noctuinae,,Eriopygini
 3314,Lacinipolia,acutipennis,,93-3042.1,"(Grote, 1880)",Noctuidae,,Noctuinae,,Eriopygini
 3315,Lacinipolia,dimocki,,93-3042.3,"Schmidt, 2015",Noctuidae,,Noctuinae,,Eriopygini
 3316,Hemieuxoa,rudens,,93-3227,"(Harvey, 1875)",Noctuidae,agrotis-vancouverensis|euxoa-bochus,Noctuinae,,Noctuini
-3317,Apantesis,yukona,Yukon Tiger Moth,93-0259,"Schmidt, 2009",Erebidae,apantesis-nevadensis|apantesis-margo,Arctiinae,,Arctiini
+3317,Apantesis,yukona,Yukon Tiger Moth,93-0259,"(Schmidt, 2009)",Erebidae,apantesis-nevadensis|apantesis-margo,Arctiinae,,Arctiini
 3320,Mamestra,curialis,,93-2899,"(Smith, 1888)",Noctuidae,spiramater-lutra|mniotype-tenera,Noctuinae,,Hadenini
 3318,Copanarta,sexpunctata,,93-1782,"Barnes & McDunnough, 1916",Noctuidae,sympistis-parvanigra|sympistis-aterrima,Oncocnemidinae,,
 3321,Dodia,tarandus,Woodland Tiger Moth,93-0338,"Macaulay & Schmidt, 2009",Erebidae,dodia-albertae,Arctiinae,,Arctiini
@@ -1347,11 +1347,11 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 3343,Scotogramma,harnardi,,93-2851,"Barnes & Benjamin, 1924",Noctuidae,,Noctuinae,,Hadenini
 3344,Ulolonche,disticha,,93-3124,"(Morrison, 1875)",Noctuidae,,Noctuinae,,Eriopygini
 3346,Euxoa,pimensis,,93-3383,"Barnes & McDunnough, 1910",Noctuidae,,Noctuinae,,Noctuini
-2880,Anticlea,vasiliata,,MONA 7329,"Guenée, 1858",Geometridae,,Larentiinae,,Larentiini
+2880,Anticlea,vasiliata,,MONA 7329,"Guenée, [1858]",Geometridae,,Larentiinae,,Larentiini
 2883,Mesoleuca,gratulata,,MONA 7308,"(Walker, 1862)",Geometridae,,Larentiinae,,Larentiini
 2889,Spargania,luctuata,,MONA 7313,"([Denis & Schiffermüller], 1775)",Geometridae,,Larentiinae,,Larentiini
 2895,Hydriomena,edenata,,MONA 7232,"Swett, 1909",Geometridae,,Larentiinae,,Hydriomenini
-2903,Cladara,limitaria,,MONA 7637,"(Walker, 1860)",Geometridae,,Larentiinae,,Trichopterygini
+2903,Cladara,limitaria,,MONA 7637,"(Walker, in: d'Urban, 1861)",Geometridae,,Larentiinae,,Trichopterygini
 2909,Lobophora,nivigerata,,MONA 7640,"Walker, 1862",Geometridae,,Larentiinae,,Trichopterygini
 2941,Eupithecia,ravocostaliata,,MONA 7605,"Packard, 1876",Geometridae,,Larentiinae,,Eupitheciini
 2949,Hydriomena,crokeri,,MONA 7247,"Swett, 1910",Geometridae,,Larentiinae,,Hydriomenini
@@ -1364,7 +1364,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 3201,Phigalia,plumogeraria,,MONA 6661,"(Hulst, 1888)",Geometridae,,Ennominae,,Boarmiini
 3239,Pero,behrensaria,,MONA 6760,"(Packard, 1871)",Geometridae,,Ennominae,,Odontoperini
 3277,Nepytia,phantasmaria,,MONA 6907,"(Strecker, 1899)",Geometridae,,Ennominae,,Ennomini
-3289,Plagodis,phlogosaria,,MONA 6842,"(Guenée, 1858)",Geometridae,,Ennominae,,Anagogini
+3289,Plagodis,phlogosaria,,MONA 6842,"(Guenée, [1858])",Geometridae,,Ennominae,,Anagogini
 3348,Notodonta,ochreata,,93-0015.2,"(Barnes & McDunnough, 1912)",Notodontidae,notodonta-pacifica,Notodontinae,,
 3349,Lycomorpha,pholus,Black-and-yellow Lichen Moth,93-0201,"(Drury, 1773)",Erebidae,,Arctiinae,,Lithosiini
 3350,Papaipema,unimoda,Meadow Rue Borer,93-2465.1n,"(Smith, 1894)",Noctuidae,papaipema-insulidens|papaipema-limata,Noctuinae,,Apameini
@@ -1377,14 +1377,14 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 3365,Leucania,phragmitidicola,,93-2943,"Guenée, 1852",Noctuidae,,Noctuinae,,Leucaniini
 3366,Anarta,obesula,,93-2836,"(Smith, 1904)",Noctuidae,,Noctuinae,,Hadenini
 3368,Pseudeustrotia,carneola,Pink-barred Pseudeustrotia,93-2205,"(Guenée, 1852)",Noctuidae,,Noctuinae,,Pseudeustrotiini
-3369,Macrochilo,bivittata,Two-striped Owlet,93-0506,"(Grote, 1876)",Erebidae,,Herminiinae,,
+3369,Macrochilo,bivittata,Two-striped Owlet,93-0506,"(Grote, 1877)",Erebidae,,Herminiinae,,
 3370,Copablepharon,longipenne,Dusky Dune Moth,93-3268,"Grote, 1882",Noctuidae,,Noctuinae,,Noctuini
 2679,Egira,aff curialis,,,,Noctuidae,,Noctuinae,,Orthosiini
 2722,Schinia,aff verna,,,,Noctuidae,,Heliothinae,,
 2725,Resapamea,aff passer,,,,Noctuidae,,Noctuinae,,Apameini
-3129,Macaria,aemulataria,,MONA 6326,"(Walker, 1861)",Geometridae,,Ennominae,,Macariini
+3129,Macaria,aemulataria,,MONA 6326,"Walker, 1861",Geometridae,,Ennominae,,Macariini
 3132,Macaria,sexmaculata,,MONA 6343,"Packard, 1867",Geometridae,,Ennominae,,Macariini
-3135,Macaria,signaria,,MONA 6344,"(Hübner, 1809)",Geometridae,,Ennominae,,Macariini
+3135,Macaria,signaria,,MONA 6344,"(Hübner, [1809])",Geometridae,,Ennominae,,Macariini
 3137,Macaria,oweni,,MONA 6351,"(Swett, 1907)",Geometridae,,Ennominae,,Macariini
 3138,Digrammia,californiaria,,MONA 6380,"(Packard, 1871)",Geometridae,,Ennominae,,Macariini
 3139,Digrammia,sexpunctata,,MONA 6387.1,"(Bates, 1886)",Geometridae,,Ennominae,,Macariini
@@ -1404,12 +1404,12 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 3306,Digrammia,cinereola,,MONA 6363.2,"(Hulst, 1896)",Geometridae,,Ennominae,,Macariini
 3307,Digrammia,napensis,,MONA 6366,"(McDunnough, 1939)",Geometridae,,Ennominae,,Macariini
 3338,Apantesis,bolanderi,,93-0263,"(Stretch, 1872)",Erebidae,,Arctiinae,,Arctiini
-3371,Ianassa,pallida,Pale Prominent Moth,93-0107,"(Strecker, 1899)",Notodontidae,oedemasia-semirufescens,Heterocampinae,,Heterocampini
+3371,Ianassa,pallida,Pale Prominent Moth,93-0107,"Strecker, 1899",Notodontidae,oedemasia-semirufescens,Heterocampinae,,Heterocampini
 3372,Coelodasys,unicornis,Unicorn Caterpillar Moth,93-0100,"(J.E. Smith, 1797)",Notodontidae,coelodasys-conspecta,Heterocampinae,,Heterocampini
-3373,Coelodasys,conspecta,,93-0100.1,"(Edwards, 1874)",Notodontidae,coelodasys-unicornis,Heterocampinae,,Heterocampini
+3373,Coelodasys,conspecta,,93-0100.1,"(Edwards, 1875)",Notodontidae,coelodasys-unicornis,Heterocampinae,,Heterocampini
 3374,Oedemasia,semirufescens,Red-washed Prominent Moth,93-0105,"(Walker, 1865)",Notodontidae,oedemasia-salicis|ianassa-pallida,Heterocampinae,,Heterocampini
 3375,Oedemasia,salicis,Red-humped Caterpillar Moth,93-0103.1,"(Edwards, 1877)",Notodontidae,oedemasia-semirufescens,Heterocampinae,,Heterocampini
-3376,Cecrita,lunata,,93-0087.15,"Hy. Edwards, 1884",Notodontidae,notodonta-torva,Heterocampinae,,Heterocampini
+3376,Cecrita,lunata,,93-0087.15,"(Hy. Edwards, 1884)",Notodontidae,notodonta-torva,Heterocampinae,,Heterocampini
 3377,Calosaturnia,mendocino,,89-0064,"(Behrens, 1876)",Saturniidae,,Saturniinae,,Saturniini
 3378,Drasteria,maculosa,,93-0908,"(Behr, 1870)",Erebidae,drasteria-hudsonica,Erebinae,,Melipotini
 3379,Manulea,bicolor,Bicolored Moth,93-0217,"(Grote, 1864)",Erebidae,,Arctiinae,,Lithosiini
@@ -1429,7 +1429,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 3393,Scopula,limboundata,Large Lace-border Moth,MONA 7159,"(Haworth, 1809)",Geometridae,,Sterrhinae,,Scopulini
 3394,Scopula,ancellata,Angled Wave Moth,MONA 7162,"(Hulst, 1887)",Geometridae,,Sterrhinae,,Scopulini
 3395,Scopula,fuscata,,MONA 7163,"(Hulst, 1887)",Geometridae,,Sterrhinae,,Scopulini
-3396,Scopula,junctaria,Simple Wave Moth,MONA 7164,"(Walker, 1861)",Geometridae,,Sterrhinae,,Scopulini
+3396,Scopula,junctaria,Simple Wave Moth,MONA 7164,"(Walker, in: d'Urban, 1861)",Geometridae,,Sterrhinae,,Scopulini
 3397,Scopula,quinquelinearia,,MONA 7164.1,"(Packard, 1871)",Geometridae,,Sterrhinae,,Scopulini
 3398,Scopula,frigidaria,Frigid Wave Moth,MONA 7166,"(Möschler, 1860)",Geometridae,,Sterrhinae,,Scopulini
 3399,Scopula,siccata,,MONA 7167,"McDunnough, 1939",Geometridae,,Sterrhinae,,Scopulini
@@ -1439,7 +1439,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 3403,Scopula,sideraria,,MONA 7171,"(Guenée, [1858])",Geometridae,,Sterrhinae,,Scopulini
 3404,Scopula,sentinaria,,MONA 7172,"(Geyer, 1837)",Geometridae,,Sterrhinae,,Scopulini
 3405,Acasis,viridata,Olive-and-black Carpet Moth,MONA 7635,"(Packard, 1873)",Geometridae,,Larentiinae,,Trichopterygini
-3406,Cladara,atroliturata,Scribbler Moth,MONA 7639,"(Walker, [1863])",Geometridae,,Larentiinae,,Trichopterygini
+3406,Cladara,atroliturata,Scribbler Moth,MONA 7639,"(Walker, [1863] 1862)",Geometridae,,Larentiinae,,Trichopterygini
 3407,Aplocera,plagiata,Treble-bar Moth,MONA 7627,"(Linnaeus, 1758)",Geometridae,,Larentiinae,,Chesiadini
 3408,Carsia,sororiata,Manchester Treble-bar Moth,MONA 7626,"(Hübner, [1813])",Geometridae,,Larentiinae,,Chesiadini
 3409,Eubaphe,mendica,Beggar Moth,MONA 7440,"(Walker, 1854)",Geometridae,,Larentiinae,,Eudulini
@@ -1580,7 +1580,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 3544,Epirrhoe,sperryi,,MONA 7396,"Herbulot, 1951",Geometridae,,Larentiinae,,Epirrhoini
 3545,Mesoleuca,ruficillata,White-ribboned Carpet Moth,MONA 7307,"(Guenée, [1858])",Geometridae,,Larentiinae,,Larentiini
 3546,Spargania,magnoliata,Double-banded Carpet Moth,MONA 7312,"Guenée, [1858]",Geometridae,,Larentiinae,,Larentiini
-3547,Anticlea,multiferata,Many-lined Carpet Moth,MONA 7330,"(Walker, 1863)",Geometridae,,Larentiinae,,Larentiini
+3547,Anticlea,multiferata,Many-lined Carpet Moth,MONA 7330,"(Walker, [1863] 1862)",Geometridae,,Larentiinae,,Larentiini
 3548,Hydriomena,exculpata,,MONA 7223,"Barnes & McDunnough, 1917",Geometridae,,Larentiinae,,Hydriomenini
 3549,Hydriomena,expurgata,,MONA 7224,"Barnes & McDunnough, 1918",Geometridae,,Larentiinae,,Hydriomenini
 3550,Hydriomena,irata,,MONA 7228,"Swett, 1910",Geometridae,,Larentiinae,,Hydriomenini
@@ -1626,7 +1626,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 3590,Chlorochlamys,chloroleucaria,Blackberry Looper,MONA 7071,"(Guenée, [1858])",Geometridae,,Geometrinae,,Hemitheini
 3591,Chlorochlamys,triangularis,,MONA 7072,"Prout, 1912",Geometridae,,Geometrinae,,Hemitheini
 3592,Chlorochlamys,appellaria,,MONA 7073,"Pearsall, 1911",Geometridae,,Geometrinae,,Hemitheini
-3593,Mesothea,incertata,Day Emerald Moth,MONA 7085,"(Walker, [1863])",Geometridae,,Geometrinae,,Hemitheini
+3593,Mesothea,incertata,Day Emerald Moth,MONA 7085,"(Walker, [1863] 1862)",Geometridae,,Geometrinae,,Hemitheini
 3594,Psamatodes,atrimacularia,,MONA 6328.1,"(Barnes & McDunnough, 1913)",Geometridae,,Ennominae,,Macariini
 3595,Macaria,marcescaria,,MONA 6323,"(Guenée, [1858])",Geometridae,,Ennominae,,Macariini
 3596,Macaria,umbriferata,,MONA 6293,"(Hulst, 1887)",Geometridae,,Ennominae,,Macariini
@@ -1676,8 +1676,8 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 3640,Erannis,vancouverensis,,MONA 6665.1,"Hulst, 1896",Geometridae,,Ennominae,,Boarmiini
 3641,Hypagyrtis,unipunctata,One-spotted Variant Moth,MONA 6654,"(Haworth, 1809)",Geometridae,,Ennominae,,Boarmiini
 3642,Hypagyrtis,piniata,Pine Measuringworm Moth,MONA 6656,"(Packard, 1870)",Geometridae,,Ennominae,,Boarmiini
-3643,Phigalia,titea,The Half-wing,MONA 6658,"(Cramer, 1780)",Geometridae,,Ennominae,,Boarmiini
-3644,Lycia,ursaria,Stout Spanworm Moth,MONA 6651,"(Walker, 1860)",Geometridae,,Ennominae,,Boarmiini
+3643,Phigalia,titea,The Half-wing,MONA 6658,"(Cramer, [1780])",Geometridae,,Ennominae,,Boarmiini
+3644,Lycia,ursaria,Stout Spanworm Moth,MONA 6651,"(Walker, in: d'Urban, 1860)",Geometridae,,Ennominae,,Boarmiini
 3645,Lycia,rachelae,Twilight Moth,MONA 6653,"(Hulst, 1896)",Geometridae,,Ennominae,,Boarmiini
 3646,Cabera,exanthemata,,MONA 6676,"(Scopoli, 1763)",Geometridae,,Ennominae,,Caberini
 3647,Cabera,erythemaria,Yellow-dusted Cream Moth,MONA 6677,"Guenée, [1858]",Geometridae,,Ennominae,,Caberini
@@ -1712,7 +1712,7 @@ id,genus,species,common_name,noc_id,authority,family,similar_species,subfamily,e
 3676,Metanema,determinata,Dark Metanema Moth,MONA 6820,"Walker, 1866",Geometridae,,Ennominae,,Anagogini
 3677,Aspitates,aberrata,,MONA 6715,"(Edwards, 1884)",Geometridae,,Ennominae,,Gnophini
 3678,Aspitates,forbesi,,MONA 6716,"Munroe, 1963",Geometridae,,Ennominae,,Gnophini
-3679,Aspitates,orciferaria,,MONA 6717,"(Walker, [1863])",Geometridae,,Ennominae,,Gnophini
+3679,Aspitates,orciferaria,,MONA 6717,"(Walker, [1863] 1862)",Geometridae,,Ennominae,,Gnophini
 3680,Aspitates,taylori,,MONA 6719,"(Butler, 1893)",Geometridae,,Ennominae,,Gnophini
 3681,Euchlaena,mollisaria,,MONA 6730,"(Hulst, 1886)",Geometridae,,Ennominae,,Gnophini
 3682,Euchlaena,marginaria,Ochre Euchlaena Moth,MONA 6734,"(Minot, 1869)",Geometridae,,Ennominae,,Gnophini

@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  applyAuthorities,
   applyNumbers,
   applyPlacements,
   authorityKey,
@@ -8,6 +9,7 @@ import {
   formatAuthority,
   numberKey,
   readSpecies,
+  withOurInitials,
   withoutStatusLetter,
   type Mpg2025Row,
   type SpeciesRow,
@@ -246,6 +248,50 @@ describe('applyNumbers', () => {
     ]);
     assert.equal(text, csv);
     assert.deepEqual(applied, []);
+  });
+});
+
+describe('withOurInitials', () => {
+  it("puts our initials back before MPG's name for the same author", () => {
+    assert.equal(withOurInitials('Hy. Edwards, 1881', '(Edwards, 1881)'), '(Hy. Edwards, 1881)');
+    assert.equal(withOurInitials('(H. Edwards, 1873)', '(Edwards, [1874])'), '(H. Edwards, [1874])');
+  });
+
+  it('takes MPG as it is when MPG names another author', () => {
+    assert.equal(withOurInitials('(Hy. Edwards, 1885)', '(Dyar, 1892)'), '(Dyar, 1892)');
+    assert.equal(withOurInitials('Guenée, 1852', '(Guenée, 1852)'), '(Guenée, 1852)');
+  });
+
+  it('does not match a surname inside a longer or hyphenated name', () => {
+    assert.equal(withOurInitials('W. Smith, 1900', '(Smithers, 1900)'), '(Smithers, 1900)');
+    assert.equal(withOurInitials('W. Smith, 1900', '(Smith-Jones, 1901)'), '(Smith-Jones, 1901)');
+    assert.equal(withOurInitials('W. Smith, 1900', '(Jones-Smith, 1901)'), '(Jones-Smith, 1901)');
+  });
+});
+
+describe('applyAuthorities', () => {
+  const csv = 'id,genus,species,noc_id,authority\n1,Drasteria,inepta,93-1,"Hy. Edwards, 1881"\n2,Zale,minerea,93-2,"Guenée, 1852"\n';
+  const base = { shown: 'yes', matched_via: 'exact', mpg_name: '', mpg_status: '', note: '', field: 'authority' } as const;
+
+  it("writes MPG's authority, keeping our initials, and touches no other cell", () => {
+    const { text, applied } = applyAuthorities(csv, [
+      { ...base, species_slug: 'drasteria-inepta', ours: 'Hy. Edwards, 1881', mpg: '(Edwards, 1881)', ruling: '' },
+      { ...base, species_slug: 'zale-minerea', ours: 'Guenée, 1852', mpg: '(Guenée, 1852)', ruling: '' },
+    ]);
+    assert.equal(text, csv.replace('"Hy. Edwards, 1881"', '"(Hy. Edwards, 1881)"').replace('"Guenée, 1852"', '"(Guenée, 1852)"'));
+    assert.equal(applied.length, 2);
+  });
+
+  it('skips a synonym match, a ruled row, and a row changed since the report', () => {
+    const { text, applied } = applyAuthorities(csv, [
+      { ...base, matched_via: 'synonymy', species_slug: 'drasteria-inepta', ours: 'Hy. Edwards, 1881', mpg: '(Edwards, 1881)', ruling: '' },
+      { ...base, species_slug: 'zale-minerea', ours: 'Guenée, 1852', mpg: '(Guenée, 1852)', ruling: 'C-000' },
+    ]);
+    const { applied: stale } = applyAuthorities(csv, [
+      { ...base, species_slug: 'zale-minerea', ours: 'Guenée, 1853', mpg: '(Guenée, 1852)', ruling: '' },
+    ]);
+    assert.equal(text, csv);
+    assert.deepEqual([...applied, ...stale], []);
   });
 });
 

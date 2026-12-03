@@ -32,10 +32,13 @@
 //
 // The `number` and `number-of-another-species` rows disappear once the
 // numbers are applied; curation-log entry C-047 keeps the list of what changed.
+// Likewise the `authority` rows once MPG's authorities are applied (#465); C-048
+// keeps that list.
 //
 // Run: npm run report:mpg-2025
 //      npm run report:mpg-2025 -- --apply-numbers      # also writes the numbers into data/species.csv
 //      npm run report:mpg-2025 -- --apply-placements   # also writes family, subfamily and tribe, a genus at a time
+//      npm run report:mpg-2025 -- --apply-authorities  # also writes MPG's author and year (#465), keeping our initials
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -331,6 +334,51 @@ export function applyNumbers(speciesText: string, differences: DifferenceRow[]):
   return { text, applied };
 }
 
+/**
+ * MPG's authority, with the initials we write before an author's name put back
+ * where MPG names the same author: ours "Hy. Edwards, 1881" and MPG's
+ * "(Edwards, 1881)" make "(Hy. Edwards, 1881)". MPG writes no initials, and
+ * `authorityKey` already treats them as style, so taking MPG's authority should
+ * not lose the initials that tell Henry Edwards from William Henry Edwards.
+ */
+export function withOurInitials(ours: string, mpg: string): string {
+  let result = mpg;
+  for (const [, initials, surname] of ours.matchAll(/((?:\b[A-Z][a-z]{0,2}\.\s*)+)(\p{Lu}[\p{L}'-]+)/gu)) {
+    if (!initials || !surname) continue;
+    // The surname as a whole word, not already after initials of its own.
+    const bare = new RegExp(`(?<![\\p{L}.]\\s*)(?<![\\p{L}'-])${surname}(?![\\p{L}'-])`, 'u');
+    result = result.replace(bare, `${initials.trimEnd()} ${surname}`);
+  }
+  return result;
+}
+
+/**
+ * Writes MPG's authority into `authority` for each `authority` row with no
+ * ruling (#465), keeping our initials (`withOurInitials`). As with numbers, only
+ * a species matched by its own name takes MPG's authority: one matched through
+ * a synonym would take the authority of another name. Returns the edited
+ * species.csv text and the rows it applied, each with the value it wrote.
+ */
+export function applyAuthorities(
+  speciesText: string,
+  differences: DifferenceRow[],
+): { text: string; applied: Array<DifferenceRow & { written: string }> } {
+  const bySlug = new Map(
+    differences
+      .filter((d) => d.field === 'authority' && !d.ruling && (d.matched_via === 'exact' || d.matched_via === 'gender'))
+      .map((d) => [d.species_slug, d]),
+  );
+  const applied: Array<DifferenceRow & { written: string }> = [];
+  const { text } = editCsv(speciesText, 'data/species.csv', (record) => {
+    const row = bySlug.get(slugOf({ genus: record.genus ?? '', species: record.species ?? '' }));
+    if (!row || (record.authority ?? '') !== row.ours) return;
+    const written = withOurInitials(row.ours, row.mpg);
+    record.authority = written;
+    applied.push({ ...row, written });
+  });
+  return { text, applied };
+}
+
 export type PlacementField = 'family' | 'subfamily' | 'tribe';
 const PLACEMENT_FIELDS: readonly PlacementField[] = ['family', 'subfamily', 'tribe'];
 
@@ -443,6 +491,13 @@ function main(): void {
     writeFileSync(speciesPath, text);
     console.log(`[report-mpg-2025] wrote ${applied.length} checklist numbers into data/species.csv`);
     for (const row of applied) console.log(`  ${row.species_slug.padEnd(36)} ${(row.ours || '(blank)').padEnd(12)} -> ${row.mpg}  ${row.note}`);
+  }
+  if (process.argv.includes('--apply-authorities')) {
+    const speciesPath = resolve(ROOT, 'data/species.csv');
+    const { text, applied } = applyAuthorities(readFileSync(speciesPath, 'utf8'), findDifferences(loadInputs()));
+    writeFileSync(speciesPath, text);
+    console.log(`[report-mpg-2025] wrote ${applied.length} authorities into data/species.csv`);
+    for (const row of applied) console.log(`  ${row.species_slug.padEnd(36)} ${row.ours.padEnd(30)} -> ${row.written}`);
   }
   if (process.argv.includes('--apply-placements')) {
     const speciesPath = resolve(ROOT, 'data/species.csv');
