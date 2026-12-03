@@ -346,7 +346,7 @@ export function withOurInitials(ours: string, mpg: string): string {
   for (const [, initials, surname] of ours.matchAll(/((?:\b[A-Z][a-z]{0,2}\.\s*)+)(\p{Lu}[\p{L}'-]+)/gu)) {
     if (!initials || !surname) continue;
     // The surname as a whole word, not already after initials of its own.
-    const bare = new RegExp(`(?<![\\p{L}.]\\s*)(?<!\\p{L})${surname}(?!\\p{L})`, 'u');
+    const bare = new RegExp(`(?<![\\p{L}.]\\s*)(?<![\\p{L}'-])${surname}(?![\\p{L}'-])`, 'u');
     result = result.replace(bare, `${initials.trimEnd()} ${surname}`);
   }
   return result;

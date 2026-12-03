@@ -262,8 +262,10 @@ describe('withOurInitials', () => {
     assert.equal(withOurInitials('Guenée, 1852', '(Guenée, 1852)'), '(Guenée, 1852)');
   });
 
-  it('does not match a surname inside a longer name', () => {
+  it('does not match a surname inside a longer or hyphenated name', () => {
     assert.equal(withOurInitials('W. Smith, 1900', '(Smithers, 1900)'), '(Smithers, 1900)');
+    assert.equal(withOurInitials('W. Smith, 1900', '(Smith-Jones, 1901)'), '(Smith-Jones, 1901)');
+    assert.equal(withOurInitials('W. Smith, 1900', '(Jones-Smith, 1901)'), '(Jones-Smith, 1901)');
   });
 });
 
