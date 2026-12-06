@@ -7,7 +7,7 @@
 //
 //   - Browse excludes ventral; nothing else does
 //   - the genus strip crosses species boundaries; every other rule is per-species
-//   - tiles REPLACE the account's photographs, PREFER on share, are a FALLBACK on Browse
+//   - tiles SUPPLEMENT the account's photographs, PREFER on share, are a FALLBACK on Browse
 //   - a blank view is kept everywhere (unclassified is not confirmed-ventral)
 //   - a missing weight sorts last, so it can never silently become a species' thumbnail
 import { describe, it } from 'node:test';
@@ -88,7 +88,7 @@ describe('the ordering, in both dialects', () => {
   });
 });
 
-describe('the account: tiles REPLACE the catalogued photographs', () => {
+describe('the account: tiles SUPPLEMENT the catalogued photographs', () => {
   it('shows every row in weight order when there are no tiles', () => {
     const display = pickAccountPhotos([row({ filename: 'b.jpg', weight: 2 }), row({ filename: 'a.jpg', weight: 1 })], null);
     assert.equal(display.mode, 'photos');
@@ -192,6 +192,52 @@ describe('the account: a tile\'s caption comes from the row it supersedes', () =
   it('does not let pairing change which photographs render', () => {
     const rows = [row({ filename: 'a-d.jpg' }), row({ filename: 'b-d.jpg', specimen: 'B', weight: 2 })];
     assert.deepEqual(pickAccountPhotos(rows, TILES_A).photos.map((r) => r.filename), ['b-d.jpg']);
+  });
+});
+
+describe('the account: the order of a tiled account\'s slides', () => {
+  function slideOrder(rows: Row[], tiles: { specimen_id: string; view: string }[]): string[] {
+    const display = pickAccountPhotos(rows, tiles);
+    if (display.mode !== 'tiles') throw new Error(`expected tiles mode, got ${display.mode}`);
+    return display.slides.map((slide) => (slide.kind === 'tile' ? `tile ${slide.tile.specimen_id}-${slide.tile.view}` : slide.photo.filename));
+  }
+
+  // #475: Xestia c-nigrum has a tile for specimen A's ventral side only. Rendering every
+  // tile before every photograph put that ventral first and the dorsal photograph second.
+  it('puts a specimen\'s dorsal photograph before its tiled ventral side', () => {
+    const rows = [
+      row({ filename: 'a-d.jpg', weight: 1, specimen: 'A', view: 'dorsal' }),
+      row({ filename: 'a-v.jpg', weight: 2, specimen: 'A', view: 'ventral' }),
+      row({ filename: 'b-d.jpg', weight: 3, specimen: 'B', view: 'dorsal' }),
+      row({ filename: 'b-v.jpg', weight: 4, specimen: 'B', view: 'ventral' }),
+    ];
+    assert.deepEqual(slideOrder(rows, [{ specimen_id: 'A', view: 'V' }]), ['a-d.jpg', 'tile A-V', 'b-d.jpg', 'b-v.jpg']);
+  });
+
+  // The weights on tiled species were never set against the tiles, so they do not choose
+  // the order of specimens: tiled specimens still come first, in the tile manifest's order.
+  it('keeps tiled specimens first, in tile order, whatever the weights say', () => {
+    const rows = [
+      row({ filename: 'a-d.jpg', weight: 1, specimen: 'A', view: 'dorsal' }),
+      row({ filename: 'c-d.jpg', weight: 2, specimen: 'C', view: 'dorsal' }),
+    ];
+    const tiles = [{ specimen_id: 'B', view: 'D' }, { specimen_id: 'B', view: 'V' }];
+    assert.deepEqual(slideOrder(rows, tiles), ['tile B-D', 'tile B-V', 'a-d.jpg', 'c-d.jpg']);
+  });
+
+  it('puts a view no tile could cover after the specimen\'s dorsal and ventral', () => {
+    const rows = [row({ filename: 'a-lat.jpg', weight: 1, specimen: 'A', view: 'lateral' })];
+    assert.deepEqual(slideOrder(rows, TILES_A), ['tile A-D', 'tile A-V', 'a-lat.jpg']);
+  });
+
+  it('holds the same tiles and photographs as `tiles` and `photos`', () => {
+    const rows = [
+      row({ filename: 'a-d.jpg', specimen: 'A', view: 'dorsal' }),
+      row({ filename: 'b-v.jpg', weight: 2, specimen: 'B', view: 'ventral' }),
+    ];
+    const display = pickAccountPhotos(rows, TILES_A);
+    if (display.mode !== 'tiles') throw new Error('expected tiles mode');
+    assert.equal(display.slides.length, display.tiles.length + display.photos.length);
   });
 });
 

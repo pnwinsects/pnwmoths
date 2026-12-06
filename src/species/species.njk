@@ -57,8 +57,7 @@ eleventyComputed:
   <div class="species-photos">
     {# The account rule, from src/_lib/photo-display.ts: every tile renders, and so does
        every catalogued photograph no tile covers (TILE_POLICY 'supplements', ADR 0041).
-       `display.mode` is that branch and `display.photos` the uncovered rows, so this
-       template restates neither. #}
+       `display.slides` is what to render, in order, so this template restates neither. #}
     {% set highResEntry = speciesPhotos[sp.slug] %}
     {% set display = images[sp.slug] | accountPhotos(highResEntry) %}
     {#- A photograph's label transcription, as the data-* attributes the slideshow turns into
@@ -82,13 +81,15 @@ eleventyComputed:
       prefix-url="{{ '/osd-images/' | url }}"
       {% endif %}
       data-pagefind-ignore>
-      {% if display.mode == 'tiles' %}
-        {# A tile figure carries its DZI path, so the slideshow opens the deep-zoom viewer
-           for exactly the figures that have one and a plain lightbox for the rest. #}
-        {#- `pair.row` is the catalogued photograph this tile supersedes, when there is exactly
-           one; its label transcription captions the tile (ADR 0046). -#}
-        {% for pair in display.tiles %}
-          {% set specimen = pair.tile %}
+      {# `display.slides` is every figure in page order. On a tiled species that is each
+         specimen's tiles and photographs together, dorsal before ventral (ADR 0064, #475).
+         A tile figure carries its DZI path, so the slideshow opens the deep-zoom viewer
+         for exactly the figures that have one and a plain lightbox for the rest. #}
+      {#- `slide.row` is the catalogued photograph a tile supersedes, when there is exactly
+         one; its label transcription captions the tile (ADR 0046). -#}
+      {% for slide in display.slides %}
+        {% if slide.kind == 'tile' %}
+          {% set specimen = slide.tile %}
           {% set thumbSrc = specimen.tiles_path + "_thumbnail.webp" %}
           <figure>
             <img src="{{ thumbSrc | derivative('530') }}"
@@ -101,13 +102,11 @@ eleventyComputed:
                  alt="{{ sp.genus }} {{ sp.species_display }}"
                  {% if highResEntry.photographer %}data-photographer="{{ highResEntry.photographer }}"{% endif %}
                  {% if highResEntry.license %}data-license="{{ highResEntry.license }}"{% endif %}
-                 {%- if pair.row %}{{ labelData(pair.row) }}{% endif %}>
+                 {%- if slide.row %}{{ labelData(slide.row) }}{% endif %}>
             <figcaption>Specimen {{ specimen.specimen_id }} · {{ "Dorsal" if specimen.view == "D" else "Ventral" }}</figcaption>
           </figure>
-        {% endfor %}
-      {% endif %}
-      {% if display.mode == 'photos' or display.mode == 'tiles' %}
-        {% for img in display.photos %}
+        {% else %}
+          {% set img = slide.photo %}
           <figure>
             <img src="{{ img | photoPath | derivative('full') }}"
                  data-thumb="{{ img | photoPath | derivative('320h') }}"
@@ -118,8 +117,8 @@ eleventyComputed:
                  {{- labelData(img) }}>
             <figcaption>{{ img.photographer }}</figcaption>
           </figure>
-        {% endfor %}
-      {% endif %}
+        {% endif %}
+      {% endfor %}
       {% if display.mode == 'none' %}
         <figure>
           <div aria-label="No images available for this species">

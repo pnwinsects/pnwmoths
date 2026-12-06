@@ -230,18 +230,25 @@ export interface TilePairing<S, T> {
   row: T | null;
 }
 
+/** One slide of a tiled account: a tile with its caption row, or a catalogued photograph. */
+export type AccountSlide<S, T> =
+  | ({ kind: 'tile' } & TilePairing<S, T>)
+  | { kind: 'photo'; photo: T };
+
 /**
  * What a species account displays. The one surface that knows tiles exist. With tiles,
  * every tile renders — in `tiles`, each paired with its caption row — and `photos` holds
  * the catalogued photographs no tile covers, in `weight` order: the curator's ruling on
  * #336 that a photograph the tiles do not show "should be shown on the new site"
- * (ADR 0041). Without tiles, `photos` is every row. `mode` names the branch so the
- * template and the display index cannot disagree on it.
+ * (ADR 0041). Without tiles, `photos` is every row. `slides` is what the page renders,
+ * in the order it renders it: with tiles, the tiles and photographs gathered by specimen
+ * (ADR 0064); without, `photos` as they are. `mode` names the branch so the template and
+ * the display index cannot disagree on it.
  */
 export type AccountDisplay<T, S = TileSpecimenLike> =
-  | { mode: 'tiles'; tiles: readonly TilePairing<S, T>[]; photos: readonly T[] }
-  | { mode: 'photos'; photos: readonly T[] }
-  | { mode: 'none'; photos: readonly [] };
+  | { mode: 'tiles'; tiles: readonly TilePairing<S, T>[]; photos: readonly T[]; slides: readonly AccountSlide<S, T>[] }
+  | { mode: 'photos'; photos: readonly T[]; slides: readonly AccountSlide<S, T>[] }
+  | { mode: 'none'; photos: readonly []; slides: readonly [] };
 
 /** The one catalogued row a tile stands in for, or null when there is none or more than one. */
 function soleCoveredRow<T extends SpecimenView>(tile: TileSpecimenLike, rows: readonly T[]): T | null {
@@ -249,6 +256,40 @@ function soleCoveredRow<T extends SpecimenView>(tile: TileSpecimenLike, rows: re
   if (key === null) return null;
   const matches = rows.filter((row) => coverageKey(row.specimen, row.view) === key);
   return matches.length === 1 ? (matches[0] ?? null) : null;
+}
+
+/** Dorsal, then ventral, then any other view (lateral, head) or none. */
+function viewRank(view: string | null | undefined): number {
+  const v = normalizeView(view);
+  return v === 'D' ? 0 : v === 'V' ? 1 : 2;
+}
+
+/**
+ * The order of a tiled account's slides (#475, ADR 0064). Start from tiles in manifest
+ * order, then the uncovered photographs by weight — ADR 0041's order, which settles which
+ * specimen comes first — and then gather each specimen's slides where that specimen first
+ * appears, dorsal before ventral. Without the second step a specimen tiled on one side
+ * only showed that side first, whichever it was: Xestia c-nigrum led with its ventral.
+ *
+ * Weight does not order specimens here. On tiled species it was never set against the
+ * tiles, and ordering by it would reshuffle 46 accounts, several into ventral-first.
+ */
+function orderSlides<S extends TileSpecimenLike, T extends SpecimenView>(
+  tiles: readonly TilePairing<S, T>[],
+  photos: readonly T[],
+): AccountSlide<S, T>[] {
+  const slides: { slide: AccountSlide<S, T>; specimen: string; view: string | null | undefined }[] = [
+    ...tiles.map((pair) => ({ slide: { kind: 'tile' as const, ...pair }, specimen: pair.tile.specimen_id, view: pair.tile.view })),
+    ...photos.map((photo) => ({ slide: { kind: 'photo' as const, photo }, specimen: photo.specimen ?? '', view: photo.view })),
+  ];
+  // A photograph with no specimen letter is its own group, so it stays where it was.
+  const groupOf = slides.map((s, i) => s.specimen.trim().toUpperCase() || `#${i}`);
+  const firstSeen = new Map<string, number>();
+  groupOf.forEach((g, i) => { if (!firstSeen.has(g)) firstSeen.set(g, i); });
+  return slides
+    .map((s, i) => ({ ...s, i, group: firstSeen.get(groupOf[i]!)! }))
+    .sort((a, b) => a.group - b.group || viewRank(a.view) - viewRank(b.view) || a.i - b.i)
+    .map((s) => s.slide);
 }
 
 /**
@@ -264,14 +305,13 @@ export function pickAccountPhotos<T extends Weighted & SpecimenView, S extends T
   if (tiles !== null) {
     const coverage = tileCoverage(tiles);
     const uncovered = rows.filter((row) => tileOutcome(row, coverage) === 'uncovered');
-    return {
-      mode: 'tiles',
-      tiles: tiles.map((tile) => ({ tile, row: soleCoveredRow(tile, rows) })),
-      photos: orderByWeight(uncovered),
-    };
+    const pairs = tiles.map((tile) => ({ tile, row: soleCoveredRow(tile, rows) }));
+    const photos = orderByWeight(uncovered);
+    return { mode: 'tiles', tiles: pairs, photos, slides: orderSlides(pairs, photos) };
   }
-  if (rows.length === 0) return { mode: 'none', photos: [] };
-  return { mode: 'photos', photos: orderByWeight(rows) };
+  if (rows.length === 0) return { mode: 'none', photos: [], slides: [] };
+  const photos = orderByWeight(rows);
+  return { mode: 'photos', photos, slides: photos.map((photo) => ({ kind: 'photo' as const, photo })) };
 }
 
 /**
