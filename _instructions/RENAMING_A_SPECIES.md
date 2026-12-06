@@ -46,6 +46,18 @@ name under `src/content/species/`, adds the redirect and a synonym row for the o
 regenerates the checklist order, the Identify data, the hidden-images report and the MPG difference report. It stops before
 writing anything if the old slug would still appear somewhere afterwards, and it tells you where.
 
+Two of the rows it changes belong to other species, so look for them when you check the result:
+
+- **Redirects that led to the old name.** If another species' old address in
+  `data/species-redirects.csv` redirects to the renamed species, it now redirects straight to the
+  new name, so no redirect passes through a retired address. The `reason` of that row is left as it
+  was written and may still name the old slug. For example, after the move to *Macaria* (#468),
+  `speranza-andersoni` redirects to `macaria-occiduaria`, and its reason still says "merged into
+  speranza-occiduaria".
+- **Other species' similar-species lists.** In `data/species.csv`, every `similar_species` list that
+  names the old slug now names the new one. For example, *Estigmene acrea* now lists
+  `hypsocompe-permaculata`.
+
 It is safe to run twice. The second run says the new species already exists and does nothing. If a
 run stopped partway (a full disk, an interrupted terminal), the second run finds the old slug still
 in some files and tells you how to put everything back and start again.
@@ -54,9 +66,14 @@ It refuses a new name whose slug is still the old address of a *different* speci
 `data/species-redirects.csv`, because the old links to that species would then show this one. Use
 `--reuse-slug` only when the curator has ruled that the name now belongs to this species.
 
-**Moving a genus** is one run per species. Move every species we hold in the genus, or none of them,
-before you commit: a partial move splits the genus in checklist order
-([lessons learned](../docs/lessons-learned.md)). The command does not check this for you.
+**Moving a genus** is one run per species. Move every species we hold that MPG (or a curator's
+ruling) puts in the new genus, or none of them, before you commit: moving only some of them splits
+the genus in checklist order ([lessons learned](../docs/lessons-learned.md)). Species that MPG keeps
+in the old genus, or that a ruling keeps there, stay where they are. After the move to *Macaria*
+(#468), six species stayed in *Speranza*: MPG still holds *S. amboflava*, *S. loricaria* and
+*S. sulphurea* there, a ruling (C-026) keeps *S. bitactata* and *S. decorata*, and the name
+*S. brunneata* would take in *Macaria* is one MPG uses for another moth. The command does not
+check any of this for you.
 
 ## 4. What it leaves for you
 
