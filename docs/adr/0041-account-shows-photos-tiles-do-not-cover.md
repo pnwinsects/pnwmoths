@@ -1,6 +1,6 @@
 # 0041. The species account shows its tiles and every catalogued photograph no tile covers
 
-**Status:** Accepted · Refines [ADR 0040](0040-photo-display-module.md)
+**Status:** Accepted · Refines [ADR 0040](0040-photo-display-module.md) · Order refined by [ADR 0064](0064-account-keeps-each-specimen-together.md)
 
 ## Context
 

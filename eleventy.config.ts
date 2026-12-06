@@ -139,7 +139,8 @@ export default function (eleventyConfig: EleventyConfig): { pathPrefix: string; 
     ));
 
   // {{ images[sp.slug] | accountPhotos(speciesPhotos[sp.slug]) }} — what the species
-  // account displays: { mode: 'tiles' | 'photos' | 'none', photos }. In 'tiles' mode
+  // account displays: { mode: 'tiles' | 'photos' | 'none', photos, slides }, where
+  // `slides` is every figure in page order (ADR 0064). In 'tiles' mode
   // `photos` is the catalogued rows no tile covers — TILE_POLICY 'supplements'
   // (src/_lib/photo-display.ts), stated there and not in the template — and `tiles`
   // pairs each tile with the one row whose label data captions it (ADR 0046).
