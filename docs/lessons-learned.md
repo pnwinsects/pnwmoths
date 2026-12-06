@@ -319,11 +319,14 @@ cost a debugging cycle to discover.
   daemon also changed between versions ("Cannot connect to the Docker daemon" became
   "failed to connect to the docker API"), so match both when explaining failures.
 
-- **A genus rename has to be all-or-nothing.** Renaming two of our six *Protorthodes* to
+- **Move every species the external list moves, or none.** Renaming two of our six *Protorthodes* to
   *Trichopolia* (#259) split one genus into two interleaved blocks in checklist order, because
   MPG holds all six under *Trichopolia* — so our display genus alternated down the page. If an
-  external list moves a genus, either follow it for every species we hold in that genus or for
-  none; a partial move is worse than either ([ADR 0030](adr/0030-checklist-order-from-mpg.md)).
+  external list moves species to another genus, follow it for every species of ours that it moves,
+  or for none; a partial move is worse than either ([ADR 0030](adr/0030-checklist-order-from-mpg.md)).
+  Species the list keeps in the old genus stay there, and that does not split anything: MPG's own
+  order puts them together. After the move to *Macaria* (#468), the six species that stayed in
+  *Speranza* sit together just before *Macaria* in checklist order.
 
 - **Two consumers, two case conventions, one column.** `data/species-synonyms.csv`'s
   `from_binomial` is lowercased by `ingest-photos.ts` before matching but compared
