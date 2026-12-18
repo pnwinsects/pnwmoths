@@ -6,10 +6,17 @@
 // (#480; WebKit bug 272624: https://bugs.webkit.org/show_bug.cgi?id=272624). Without
 // JavaScript the link still moves the scroll position, as any in-page link does.
 
-/** Make `target` focusable, focus it, and make it unfocusable again once focus leaves. */
+/**
+ * Make `target` focusable, focus it, and make it unfocusable again once focus leaves it
+ * or the page is left: a tap on a link need not move focus, and the page must not be
+ * stored for Back with <main> still focusable.
+ */
 export function focusOnce(target: HTMLElement): void {
+  const done = new AbortController();
+  const unfocusable = (): void => { target.removeAttribute('tabindex'); done.abort(); };
   target.setAttribute('tabindex', '-1');
-  target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true });
+  target.addEventListener('blur', unfocusable, { signal: done.signal });
+  addEventListener('pagehide', unfocusable, { signal: done.signal });
   target.focus();
 }
 
