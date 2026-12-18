@@ -117,6 +117,36 @@ describe('searchToSelection', () => {
     assert.deepEqual(selection, new Map([['In which month was the moth found?', new Set([2, 3])]]));
   });
 
+  test('forgives a name typed by hand, with capitals, spaces or escapes', () => {
+    const { selection, unmatched } = searchToSelection(
+      '?In-Which-Month-Was-The-Moth-Found=June&in%20which%20State%2FProvince%20was%20the%20moth%20found%3F=Idaho',
+      groups,
+    );
+    assert.deepEqual(selection, new Map([
+      ['In which month was the moth found?', new Set([2])],
+      ['In which State/Province was the moth found?', new Set([1])],
+    ]));
+    assert.deepEqual(unmatched, []);
+  });
+
+  test('skips empty values, stray commas, and a question named with no state', () => {
+    const { selection, unmatched } = searchToSelection(
+      '?in-which-month-was-the-moth-found=june,,july,&approximate-size-forewing-length=&in-which-state-province-was-the-moth-found',
+      groups,
+    );
+    assert.deepEqual(selection, new Map([['In which month was the moth found?', new Set([2, 3])]]));
+    assert.deepEqual(unmatched, []);
+  });
+
+  test('reports names only as letters, digits and hyphens, never as the text in the link', () => {
+    const { unmatched } = searchToSelection('?Your%20account%20is%20locked,%20call%20555-0100', groups);
+    assert.deepEqual(unmatched, ['your-account-is-locked-call-555-0100']);
+  });
+
+  test('ignores a name with no letters or digits at all', () => {
+    assert.deepEqual(searchToSelection('?%3F%3F=x', groups), { selection: new Map(), unmatched: [] });
+  });
+
   test('is empty for an empty query string', () => {
     assert.deepEqual(searchToSelection('', groups), { selection: new Map(), unmatched: [] });
   });

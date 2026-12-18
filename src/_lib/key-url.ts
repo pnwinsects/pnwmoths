@@ -73,7 +73,9 @@ const FOREIGN_PARAMETER = /^(utm_|fbclid$|gclid$|mc_)/;
 /**
  * The selection a query string names, and what it names that the key does not have,
  * as `question` or `question=state`, so the page can say so instead of quietly showing
- * a different selection.
+ * a different selection. Incoming names are put through keyUrlName first, so a link
+ * typed by hand with capitals or spaces still works, and what is reported back holds
+ * only letters, digits and hyphens, never a sentence someone wrote into the link.
  */
 export function searchToSelection(
   search: string,
@@ -89,15 +91,17 @@ export function searchToSelection(
 
   const selection: Selection = new Map();
   const unmatched: string[] = [];
-  for (const [name, value] of new URLSearchParams(search)) {
-    if (FOREIGN_PARAMETER.test(name)) continue;
+  for (const [rawName, value] of new URLSearchParams(search)) {
+    if (FOREIGN_PARAMETER.test(rawName)) continue;
+    const name = keyUrlName(rawName);
+    if (!name) continue;
     const entry = byName.get(name);
     if (!entry) {
       unmatched.push(name);
       continue;
     }
     const ids = selection.get(entry.question) ?? new Set<number>();
-    for (const state of value.split(',').filter(Boolean)) {
+    for (const state of value.split(',').map(keyUrlName).filter(Boolean)) {
       const id = entry.states.get(state);
       if (id === undefined) unmatched.push(`${name}=${state}`);
       else ids.add(id);

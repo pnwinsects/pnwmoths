@@ -12,7 +12,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '../..');
 
 // Import exported symbols from the component (will fail until Task 2 creates the file)
-import { buildCategoryMap, PnwmIdentify, characterImageSrc, helpImageAlt, savedOpenSections, savedScrollY } from './pnwm-identify.ts';
+import { buildCategoryMap, PnwmIdentify, characterImageSrc, helpImageAlt, noticeNames, savedOpenSections, savedPanelScrollTop, savedScrollY } from './pnwm-identify.ts';
 import type { Character } from '../types/index.ts';
 import type { KeyMatrix, KeySpecies } from '../types/schemas.ts';
 import { buildQuestionGroups } from '../_lib/key-filter.ts';
@@ -456,10 +456,11 @@ describe('_applyLinkSelection: a link ticks its characters (#482)', () => {
     assert.equal(c._selection.get('Is the stigma very large?')?.has(3), true);
   });
 
-  test('drops a follow-up question\'s tick without the answer that shows it, as the page does', () => {
+  test('drops a follow-up question\'s tick without the answer that shows it, as the page does, and says so', () => {
     const c = makeDepComponent();
     c._applyLinkSelection('?is-the-stigma-very-large=yes');
     assert.equal(c._selection.has('Is the stigma very large?'), false);
+    assert.deepEqual(c._linkUnmatched, ['is-the-stigma-very-large=yes']);
   });
 
   test('reports what the key does not have, and forgets it at the next change', () => {
@@ -520,5 +521,26 @@ describe('savedOpenSections', () => {
     assert.equal(savedOpenSections(null), null);
     assert.equal(savedOpenSections({ pnwmIdentifyOpen: { categories: 'Size', questions: [] } }), null);
     assert.equal(savedOpenSections({ pnwmIdentifyOpen: { categories: [1], questions: [] } }), null);
+  });
+});
+
+describe('noticeNames', () => {
+  test('lists a few names in full', () => {
+    assert.equal(noticeNames(['a', 'b=c']), 'a, b=c');
+  });
+
+  test('shows at most five, each cut short, and counts the rest', () => {
+    const long = 'x'.repeat(80);
+    const text = noticeNames([long, 'b', 'c', 'd', 'e', 'f', 'g']);
+    assert.equal(text, `${'x'.repeat(60)}…, b, c, d, e and 2 more`);
+  });
+});
+
+describe('savedPanelScrollTop', () => {
+  test('reads the panel\'s position, kept apart from the window\'s', () => {
+    const state = { pnwmIdentifyScrollY: 1200, pnwmIdentifyPanelScrollTop: 340 };
+    assert.equal(savedPanelScrollTop(state), 340);
+    assert.equal(savedScrollY(state), 1200);
+    assert.equal(savedPanelScrollTop({ pnwmIdentifyScrollY: 1200 }), null);
   });
 });

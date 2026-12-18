@@ -12,8 +12,8 @@ import type { KeyMatrix, KeySpecies } from '../types/schemas.ts';
 import { validateKeyMatrix } from './key-matrix-cache.ts';
 import { computeMatching, buildQuestionGroups, type QuestionGroups } from '../_lib/key-filter.ts';
 import { isQuestionVisible, pruneHiddenSelections } from '../_lib/key-dependencies.ts';
-import { searchToSelection, selectionToSearch } from '../_lib/key-url.ts';
-import type { KeyResultsGrid } from './key-results-grid.ts';
+import { keyUrlName, searchToSelection, selectionToSearch } from '../_lib/key-url.ts';
+import type { KeyResultsGrid, KeyState } from './key-results-grid.ts';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -85,6 +85,8 @@ const INATURALIST_PROJECT_URL = 'https://www.inaturalist.org/projects/pnwmoths';
 
 /** Where the page keeps its scroll position in the history entry (#482). */
 const SCROLL_KEY = 'pnwmIdentifyScrollY';
+/** Where it keeps the filter panel's own scroll position: above 768px the panel scrolls separately. */
+const PANEL_SCROLL_KEY = 'pnwmIdentifyPanelScrollTop';
 /** Where it keeps which categories and questions are open, which the URL does not say. */
 const OPEN_KEY = 'pnwmIdentifyOpen';
 
@@ -99,11 +101,33 @@ export function savedOpenSections(state: unknown): { categories: string[]; quest
   return strings(categories) && strings(questions) ? { categories, questions } : null;
 }
 
-/** The scroll position saved in a history entry's state, if there is one. */
+/** A number saved under `key` in a history entry's state, if there is one. */
+function savedNumber(state: unknown, key: string): number | null {
+  if (!state || typeof state !== 'object' || !(key in state)) return null;
+  const n: unknown = Reflect.get(state, key);
+  return typeof n === 'number' && Number.isFinite(n) ? n : null;
+}
+
+/** The window's scroll position saved in a history entry's state, if there is one. */
 export function savedScrollY(state: unknown): number | null {
-  if (!state || typeof state !== 'object' || !(SCROLL_KEY in state)) return null;
-  const y: unknown = Reflect.get(state, SCROLL_KEY);
-  return typeof y === 'number' && Number.isFinite(y) ? y : null;
+  return savedNumber(state, SCROLL_KEY);
+}
+
+/** The filter panel's scroll position saved in a history entry's state, if there is one. */
+export function savedPanelScrollTop(state: unknown): number | null {
+  return savedNumber(state, PANEL_SCROLL_KEY);
+}
+
+/** At most this many names in the notice about a link's unusable names, each cut to this length. */
+const NOTICE_MAX_NAMES = 5;
+const NOTICE_MAX_LENGTH = 60;
+
+/** The list of names for that notice: a few, each short, and how many more there were. */
+export function noticeNames(names: string[]): string {
+  const shown = names.slice(0, NOTICE_MAX_NAMES)
+    .map(n => n.length > NOTICE_MAX_LENGTH ? `${n.slice(0, NOTICE_MAX_LENGTH)}…` : n);
+  const more = names.length - shown.length;
+  return more > 0 ? `${shown.join(', ')} and ${more} more` : shown.join(', ');
 }
 
 // ---------------------------------------------------------------------------
@@ -124,6 +148,7 @@ export class PnwmIdentify extends LitElement {
       _matchedSpecies:    { attribute: false, state: true },
       _matchedCount:      { state: true },
       _linkUnmatched:     { attribute: false, state: true },
+      _keyState:          { attribute: false, state: true },
     };
   }
 
@@ -139,12 +164,17 @@ export class PnwmIdentify extends LitElement {
   declare _matchedCount: number;
   /** What the page's link named that the key does not have, as `question` or `question=state`. */
   declare _linkUnmatched: string[];
-  /** _saveScroll bound to this element, as a `pagehide` listener that can be removed again. */
-  declare _onPageHide: () => void;
-  /** True once the reader has scrolled, pressed a key or touched the page since it loaded. */
+  /** Whether the key matrix has arrived; the grid says so rather than "nothing matches". */
+  declare _keyState: KeyState;
+  /** Takes away the listeners this element adds to the window and document. */
+  declare _listeners: AbortController | null;
+  /** True once the reader has scrolled, pressed a key, touched or clicked since the page loaded. */
   declare _readerMoved: boolean;
-  /** The saved scroll position the page has yet to return to, while the results load. */
-  declare _pendingScrollY: number | null;
+  /**
+   * The saved scroll positions, of the window and of the filter panel, that the page has
+   * yet to return to while its results load; null once it has, or if nothing was saved.
+   */
+  declare _pendingScroll: { window: number; panel: number | null } | null;
 
   /** Light DOM — Pico CSS must reach checkboxes, fieldsets, labels (D-03, PATTERNS.md) */
   createRenderRoot(): this { return this; }
@@ -160,9 +190,10 @@ export class PnwmIdentify extends LitElement {
     this._matchedSpecies = [];
     this._matchedCount = 0;
     this._linkUnmatched = [];
-    this._onPageHide = () => this._saveScroll();
+    this._keyState = 'loading';
+    this._listeners = null;
     this._readerMoved = false;
-    this._pendingScrollY = null;
+    this._pendingScroll = null;
   }
 
   /** Mirror pnwm-taxon-browser.ts line 106 */
@@ -187,14 +218,25 @@ export class PnwmIdentify extends LitElement {
     // keeps the position in the history entry and scrolls back once they are drawn.
     this._applyLinkSelection(location.search);
     this._applySavedOpenSections(history.state);
-    this._pendingScrollY = savedScrollY(history.state);
+    const savedY = savedScrollY(history.state);
+    this._pendingScroll = savedY === null ? null : { window: savedY, panel: savedPanelScrollTop(history.state) };
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-    addEventListener('pagehide', this._onPageHide);
-    // If the reader starts scrolling before the results arrive, leave them where they go.
-    // Their input, not the scroll position, says so: the position moves on its own too.
-    for (const type of ['wheel', 'touchstart', 'keydown']) {
-      addEventListener(type, () => { this._readerMoved = true; }, { once: true, passive: true });
+    this._listeners = new AbortController();
+    const { signal } = this._listeners;
+    // pagehide is skipped when a phone discards a tab in the background; the page being
+    // hidden is the signal browsers do send.
+    addEventListener('pagehide', () => this._saveScroll(), { signal });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') this._saveScroll();
+    }, { signal });
+    // If the reader starts moving about before the results arrive, leave them where they
+    // go. Their input says so, not the scroll position, which moves on its own too;
+    // pointerdown covers dragging a scrollbar.
+    for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
+      addEventListener(type, () => { this._readerMoved = true; }, { once: true, passive: true, signal });
     }
+    // With nothing ticked the results do not wait on the key matrix, so neither need this.
+    if (!this._hasSelection()) void this._restoreScroll();
     // Async: fetch full matrix (bitsets) for computeMatching
     try {
       const res = await fetch(`${this._prefix}key-matrix.json`);
@@ -202,9 +244,11 @@ export class PnwmIdentify extends LitElement {
       validateKeyMatrix(raw);
       this._keyMatrix = raw;
       this._questionGroups = buildQuestionGroups(raw.characters);
+      this._keyState = 'ready';
       if (this._hasSelection()) this._dispatchFilterChange();
     } catch (err) {
-      // soft degradation: grid stays in "prompt" state; panel still interactive
+      // soft degradation: the grid says the key could not be loaded; panel still interactive
+      this._keyState = 'failed';
       console.error('[pnwm-identify] matrix fetch failed:', err);
     }
     await this._restoreScroll();
@@ -212,7 +256,8 @@ export class PnwmIdentify extends LitElement {
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
-    removeEventListener('pagehide', this._onPageHide);
+    this._listeners?.abort();
+    this._listeners = null;
   }
 
   // ---------------------------------------------------------------------------
@@ -222,23 +267,32 @@ export class PnwmIdentify extends LitElement {
   /**
    * Tick what a link names, and open the categories and questions that hold those ticks.
    * A tick on a question that appears only after another answer is dropped without
-   * that answer, as it is when the reader unticks the answer on the page.
+   * that answer, as it is when the reader unticks the answer on the page, and the
+   * notice names it with the rest of what could not be ticked.
    */
   _applyLinkSelection(search: string): void {
     if (!this._questionGroups) return;
     const groups = this._questionGroups;
     const { selection, unmatched } = searchToSelection(search, groups);
     this._selection = pruneHiddenSelections(selection, groups);
-    this._linkUnmatched = unmatched;
+    const dropped: string[] = [];
+    for (const [question, ids] of selection) {
+      const kept = this._selection.get(question);
+      for (const c of groups.get(question) ?? []) {
+        if (ids.has(c.id) && !kept?.has(c.id)) dropped.push(`${keyUrlName(question)}=${keyUrlName(c.state)}`);
+      }
+    }
+    this._linkUnmatched = [...unmatched, ...dropped];
     const questions = [...this._selection.keys()];
     this._expandedQuestions = new Set(questions);
     this._expandedCategories = new Set(questions.flatMap(q => groups.get(q)?.[0]?.category ?? []));
   }
 
   /**
-   * Open exactly the categories and questions this history entry saved as open, so the
-   * page has the height it had when the reader left and the saved scroll position means
-   * the same place; a section the reader closed stays closed even if it holds a tick.
+   * Open exactly the categories and questions this history entry saved as open: they are
+   * how the reader left the panel, and a section the reader closed stays closed even if
+   * it holds a tick. On a narrow screen, where the panel sits above the results, they also
+   * set the page's height, so the saved scroll position means the same place.
    * A shared link has no saved entry, and keeps the sections its ticks opened.
    */
   _applySavedOpenSections(state: unknown): void {
@@ -257,17 +311,19 @@ export class PnwmIdentify extends LitElement {
   }
 
   /**
-   * Keep the scroll position, and which sections are open, in the history entry, for when
-   * Back loads the page again.
+   * Keep the scroll positions, of the window and of the filter panel, and which sections
+   * are open, in the history entry, for when Back loads the page again.
    */
   _saveScroll(): void {
     const state: unknown = history.state;
     // Left before the results arrived, and before the reader moved: the page has not
-    // returned to its saved position yet, so keep that rather than where it sits now.
-    const y = this._pendingScrollY !== null && !this._readerMoved ? this._pendingScrollY : scrollY;
+    // returned to its saved positions yet, so keep those rather than where it sits now.
+    const pending = this._pendingScroll !== null && !this._readerMoved ? this._pendingScroll : null;
+    const panel = this.querySelector('.pnwm-identify-panel');
     history.replaceState({
       ...(state && typeof state === 'object' ? state : {}),
-      [SCROLL_KEY]: y,
+      [SCROLL_KEY]: pending ? pending.window : scrollY,
+      [PANEL_SCROLL_KEY]: pending ? pending.panel : panel?.scrollTop ?? null,
       [OPEN_KEY]: { categories: [...this._expandedCategories], questions: [...this._expandedQuestions] },
     }, '');
   }
@@ -277,12 +333,16 @@ export class PnwmIdentify extends LitElement {
    * unless the reader has started moving about the page in the meantime.
    */
   async _restoreScroll(): Promise<void> {
-    const y = this._pendingScrollY;
-    if (y === null) return;
+    const pending = this._pendingScroll;
+    if (pending === null) return;
     await this.updateComplete;
     await this.querySelector<KeyResultsGrid>('key-results-grid')?.updateComplete;
-    if (!this._readerMoved) scrollTo(0, y);
-    this._pendingScrollY = null;
+    if (this._pendingScroll !== pending) return; // another call got here first
+    this._pendingScroll = null;
+    if (this._readerMoved) return;
+    scrollTo(0, pending.window);
+    const panel = this.querySelector('.pnwm-identify-panel');
+    if (panel && pending.panel !== null) panel.scrollTop = pending.panel;
   }
 
   // ---------------------------------------------------------------------------
@@ -483,8 +543,8 @@ export class PnwmIdentify extends LitElement {
         <aside class="pnwm-identify-panel">
           ${this._linkUnmatched.length > 0 ? html`
             <p class="pnwm-kfp-note" role="status">
-              This link names characters the key doesn't have, so they aren't ticked:
-              ${this._linkUnmatched.join(', ')}.
+              Some characters in this link couldn't be ticked, because the key doesn't have
+              them or they follow an answer the link doesn't give: ${noticeNames(this._linkUnmatched)}.
             </p>` : ''}
           ${this._hasSelection() ? html`
             <div class="pnwm-kfp-sticky">
@@ -501,6 +561,7 @@ export class PnwmIdentify extends LitElement {
             .matchedCount=${this._matchedCount}
             .totalCount=${this._keyMatrix?.meta.matchedSpecies ?? 1190}
             .pathPrefix=${this._prefix}
+            .keyState=${this._keyState}
             @pnwm-key-clear-all=${() => this._clearAll()}
           ></key-results-grid>
         </div>

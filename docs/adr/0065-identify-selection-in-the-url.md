@@ -30,20 +30,31 @@ when the page loads and writes it on every change.
 - **Each change replaces the URL rather than adding a history entry,** so Back still leaves
   Identify in one step. Clear all removes the query string.
 - **Opening a link ticks its characters** and opens the categories and questions that hold them.
-- **A name the key does not have is dropped, and the page says which,** rather than quietly
-  showing a different selection. Parameters other sites add to shared links (`utm_…`,
-  `fbclid`, `gclid`) are ignored.
-- **The page returns to its scroll position** when it is loaded again from history. The browser
-  cannot do this itself, because the results are drawn only after the key matrix arrives; so the
-  page keeps the position in its history entry when it is left, and scrolls back once the results
-  are drawn, unless the reader has started scrolling meanwhile. It keeps which categories and
-  questions were open there too, since the URL does not say, and the page must be as tall as it
-  was for the position to mean the same place.
+  Names are read loosely (capitals, spaces and escapes are forgiven), so a link typed by hand works.
+  Until the key matrix arrives the results say they are being found, not that nothing matches,
+  and if it never arrives they say the key could not be loaded.
+- **A tick the page cannot apply is dropped, and the page says which,** rather than quietly
+  showing a different selection: a name the key does not have, or a follow-up question without
+  the answer that shows it. The notice shows at most five names, each cut short, and only as
+  letters, digits and hyphens, so a link cannot put a sentence of its own on the page.
+  Parameters other sites add to shared links (`utm_…`, `fbclid`, `gclid`) are ignored; others
+  will show in the notice, which is harmless.
+- **The page returns to how the reader left it** when it is loaded again from history: the
+  window's scroll position, the filter panel's own (above 768px the panel scrolls separately),
+  and which categories and questions were open, which the URL does not say. The browser cannot
+  restore the positions itself, because the results are drawn only after the key matrix arrives;
+  so the page keeps them in its history entry, both when it is left (`pagehide`) and when it is
+  hidden (`visibilitychange`, which phones send when they may discard the tab and `pagehide`
+  never comes). It scrolls back once the results are drawn, unless the reader has started
+  moving about the page meanwhile.
 - **`build-key.ts` fails the build** if two questions, or two states of one question, come out with
   the same name, because a link could not tell them apart. The key has none today.
 
-`npm run smoke:browser` ticks a character, opens a species, goes Back, and requires the same
-ticks, results and scroll position.
+`npm run smoke:browser` ticks a character, opens another category, scrolls the panel and the
+window, opens a species, goes Back, and requires the same ticks, results, open sections and both
+scroll positions; then opens a link naming a question the key lacks and requires the notice.
+Playwright's browsers never keep a page in memory for Back, so the case where the browser restores
+the page whole is checked by hand.
 
 ## Alternatives considered
 

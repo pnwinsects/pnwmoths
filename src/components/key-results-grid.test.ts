@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '../..');
 
-import { buildCardUrl, buildCountText, KeyResultsGrid } from './key-results-grid.ts';
+import { buildCardUrl, buildCountText, KeyResultsGrid, pendingCountText } from './key-results-grid.ts';
 import type { KeySpecies } from '../types/schemas.ts';
 
 // ---------------------------------------------------------------------------
@@ -262,5 +262,27 @@ describe('image load-failure fallback (GRID-03 hardening)', () => {
     grid._onImageError('x');
     grid._onImageError('x');
     assert.equal(grid._failedImages.size, 1);
+  });
+});
+
+// #482: a link or a reload ticks characters before the key matrix arrives. Until it does,
+// the grid must not claim that nothing matches.
+describe('pendingCountText', () => {
+  test('says the matching is under way while the key loads', () => {
+    assert.match(pendingCountText(true, 'loading') ?? '', /Finding the species that match/);
+  });
+
+  test('says the key failed, rather than that nothing matches', () => {
+    assert.match(pendingCountText(true, 'failed') ?? '', /could not be loaded/);
+  });
+
+  test('stays out of the way with no selection, or once the key is ready', () => {
+    assert.equal(pendingCountText(false, 'loading'), null);
+    assert.equal(pendingCountText(false, 'failed'), null);
+    assert.equal(pendingCountText(true, 'ready'), null);
+  });
+
+  test('a new grid starts ready, so it draws as it always did', () => {
+    assert.equal(new KeyResultsGrid().keyState, 'ready');
   });
 });
