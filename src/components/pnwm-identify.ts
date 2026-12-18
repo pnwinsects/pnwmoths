@@ -143,6 +143,8 @@ export class PnwmIdentify extends LitElement {
   declare _onPageHide: () => void;
   /** True once the reader has scrolled, pressed a key or touched the page since it loaded. */
   declare _readerMoved: boolean;
+  /** The saved scroll position the page has yet to return to, while the results load. */
+  declare _pendingScrollY: number | null;
 
   /** Light DOM — Pico CSS must reach checkboxes, fieldsets, labels (D-03, PATTERNS.md) */
   createRenderRoot(): this { return this; }
@@ -160,6 +162,7 @@ export class PnwmIdentify extends LitElement {
     this._linkUnmatched = [];
     this._onPageHide = () => this._saveScroll();
     this._readerMoved = false;
+    this._pendingScrollY = null;
   }
 
   /** Mirror pnwm-taxon-browser.ts line 106 */
@@ -184,6 +187,7 @@ export class PnwmIdentify extends LitElement {
     // keeps the position in the history entry and scrolls back once they are drawn.
     this._applyLinkSelection(location.search);
     this._applySavedOpenSections(history.state);
+    this._pendingScrollY = savedScrollY(history.state);
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     addEventListener('pagehide', this._onPageHide);
     // If the reader starts scrolling before the results arrive, leave them where they go.
@@ -232,15 +236,16 @@ export class PnwmIdentify extends LitElement {
   }
 
   /**
-   * Open the categories and questions this history entry saved as open, so the page has
-   * the height it had when the reader left and the saved scroll position means the same
-   * place. A shared link has no saved entry, and keeps the sections its ticks opened.
+   * Open exactly the categories and questions this history entry saved as open, so the
+   * page has the height it had when the reader left and the saved scroll position means
+   * the same place; a section the reader closed stays closed even if it holds a tick.
+   * A shared link has no saved entry, and keeps the sections its ticks opened.
    */
   _applySavedOpenSections(state: unknown): void {
     const open = savedOpenSections(state);
     if (!open) return;
-    this._expandedCategories = new Set([...this._expandedCategories, ...open.categories]);
-    this._expandedQuestions = new Set([...this._expandedQuestions, ...open.questions]);
+    this._expandedCategories = new Set(open.categories);
+    this._expandedQuestions = new Set(open.questions);
   }
 
   /** Put the selection in the page's URL, replacing the history entry rather than adding one. */
@@ -257,9 +262,12 @@ export class PnwmIdentify extends LitElement {
    */
   _saveScroll(): void {
     const state: unknown = history.state;
+    // Left before the results arrived, and before the reader moved: the page has not
+    // returned to its saved position yet, so keep that rather than where it sits now.
+    const y = this._pendingScrollY !== null && !this._readerMoved ? this._pendingScrollY : scrollY;
     history.replaceState({
       ...(state && typeof state === 'object' ? state : {}),
-      [SCROLL_KEY]: scrollY,
+      [SCROLL_KEY]: y,
       [OPEN_KEY]: { categories: [...this._expandedCategories], questions: [...this._expandedQuestions] },
     }, '');
   }
@@ -269,11 +277,12 @@ export class PnwmIdentify extends LitElement {
    * unless the reader has started moving about the page in the meantime.
    */
   async _restoreScroll(): Promise<void> {
-    const y = savedScrollY(history.state);
+    const y = this._pendingScrollY;
     if (y === null) return;
     await this.updateComplete;
     await this.querySelector<KeyResultsGrid>('key-results-grid')?.updateComplete;
     if (!this._readerMoved) scrollTo(0, y);
+    this._pendingScrollY = null;
   }
 
   // ---------------------------------------------------------------------------

@@ -494,12 +494,13 @@ describe('savedScrollY', () => {
 });
 
 describe('_applySavedOpenSections: Back reopens what the reader had open (#482)', () => {
-  test('opens the saved sections as well as those the link\'s ticks opened', () => {
+  test('opens exactly the saved sections, keeping closed one the reader closed though it holds a tick', () => {
     const c = makeDepComponent();
     c._applyLinkSelection('?does-the-forewing-have-a-stigma=yes');
     c._applySavedOpenSections({ pnwmIdentifyOpen: { categories: ['Size'], questions: ['Approximate size'] } });
-    assert.deepEqual(c._expandedCategories, new Set(['Forewing color and pattern', 'Size']));
-    assert.deepEqual(c._expandedQuestions, new Set(['Does the forewing have a stigma?', 'Approximate size']));
+    assert.deepEqual(c._expandedCategories, new Set(['Size']));
+    assert.deepEqual(c._expandedQuestions, new Set(['Approximate size']));
+    assert.equal(c._selection.get('Does the forewing have a stigma?')?.has(1), true, 'the tick itself stays');
   });
 
   test('changes nothing for an entry that saved nothing, as a shared link has', () => {
