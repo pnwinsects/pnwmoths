@@ -13,6 +13,7 @@ import { validateKeyMatrix } from './key-matrix-cache.ts';
 import { computeMatching, buildQuestionGroups, type QuestionGroups } from '../_lib/key-filter.ts';
 import { isQuestionVisible, pruneHiddenSelections } from '../_lib/key-dependencies.ts';
 import { keyUrlName, searchToSelection, selectionToSearch } from '../_lib/key-url.ts';
+import { withViewTransition } from './view-transitions.ts';
 import type { KeyResultsGrid, KeyState } from './key-results-grid.ts';
 
 // ---------------------------------------------------------------------------
@@ -365,7 +366,33 @@ export class PnwmIdentify extends LitElement {
     }
   }
 
+  /**
+   * Apply a change of selection as a view transition (view-transitions.ts): result
+   * cards that stay move to their new places, the rest shrink away or grow in.
+   * Where transitions are off, `change` runs at once.
+   */
+  _animateResults(change: () => void): void {
+    // Looked up only when a transition runs, so the change itself needs no DOM.
+    const grid = () => this.querySelector<KeyResultsGrid>('key-results-grid');
+    withViewTransition(async (animating) => {
+      change();
+      if (!animating) return;
+      await this.updateComplete;
+      const g = grid();
+      if (!g) return;
+      await g.updateComplete;
+      g.nameCardsInView();
+    }, {
+      before: () => { grid()?.clearCardNames(); grid()?.nameCardsInView(); },
+      after: () => grid()?.clearCardNames(),
+    });
+  }
+
   _onCheckboxChange(question: string, charId: number, checked: boolean): void {
+    this._animateResults(() => this._applyCheckboxChange(question, charId, checked));
+  }
+
+  _applyCheckboxChange(question: string, charId: number, checked: boolean): void {
     const prev = this._selection.get(question) ?? new Set<number>();
     const next = new Set(prev);
     if (checked) {
@@ -385,6 +412,10 @@ export class PnwmIdentify extends LitElement {
   }
 
   _clearAll(): void {
+    this._animateResults(() => this._applyClearAll());
+  }
+
+  _applyClearAll(): void {
     this._selection = new Map();
     this._matchedSpecies = [];
     this._matchedCount = 0;

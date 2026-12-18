@@ -263,6 +263,22 @@ async function launchBrowser(): Promise<Browser> {
 }
 
 /**
+ * True for the one error a page may throw here without failing its check: Chrome
+ * cancelling a fade from one page to the next (ADR 0066).
+ *
+ * Chrome sometimes decides, as the next page loads, that it will not take part in the
+ * transition, and then rejects a promise of its own that no script can reach: catching
+ * every promise of the transition in `pageswap` and `pagereveal` listeners that run
+ * before any other script does not stop it. It came and went with timing in the fixture
+ * (letting every request through threw it; blocking only the CDN did not), and the
+ * reader loses only the fade. Matched on Chrome's own wording, so any other error still
+ * fails the check, including the same-page transitions' own, which the page handles.
+ */
+export function isCancelledPageFade(err: Error): boolean {
+  return /ViewTransition opt-in disabled/.test(err.message);
+}
+
+/**
  * Open a page that can reach the fixture server and nothing else.
  *
  * Two different kinds of request are blocked here, and conflating them is a
@@ -288,7 +304,7 @@ async function openPage(browser: Browser, origin: string): Promise<{ page: Page;
   const page = await browser.newPage();
   page.setDefaultTimeout(TIMEOUT_MS);
   const errors: Error[] = [];
-  page.on('pageerror', (err) => errors.push(err));
+  page.on('pageerror', (err) => { if (!isCancelledPageFade(err)) errors.push(err); });
   await page.route('**/*', (route) => {
     if (route.request().url().startsWith(origin)) return route.continue();
     return route.abort();
@@ -568,9 +584,12 @@ export const CHECKS: Check[] = [
       await checkbox.check();
 
       try {
+        // Looked up afresh on every poll rather than held as a handle: the grid draws a
+        // new count line when it leaves its at-rest state, and with view transitions on
+        // (ADR 0066) that happens a frame after the click, so a handle taken now would
+        // still point at the old, discarded one.
         await page.waitForFunction(
-          (el: HasTextContent) => /species match/.test(el.textContent ?? ''),
-          await count.elementHandle(),
+          `/species match/.test(document.querySelector('key-results-grid .pnwm-krg-count')?.textContent ?? '')`,
         );
       } catch {
         fail(
@@ -776,6 +795,93 @@ export const CHECKS: Check[] = [
       const notice = (await page.locator('.pnwm-identify-panel > p.pnwm-kfp-note').textContent().catch(() => null)) ?? '';
       if (!notice.includes('wing-shape')) {
         fail(`a link naming a question the key does not have ("wing-shape") showed no notice naming it.`);
+      }
+    },
+  },
+  {
+    // ADR 0066: a change on /identify/ or /browse/ runs as a view transition, which names
+    // the cards or rows in view for its length and then takes the names away. A name left
+    // behind would make the next transition skip (two elements may not share a name), and a
+    // transition that never runs fails silently, because the page still changes without it.
+    // The other checks here run with transitions on, so they already prove the results
+    // still change; this one proves the transitions themselves run, tidy up, and stay off
+    // under reduced motion.
+    name: 'motion: identify and browse changes run as view transitions and leave no names behind',
+    async run({ page, origin }) {
+      // Count the transitions the page starts, and those that went on to animate, before
+      // any of its scripts run. A transition the browser skips (two elements sharing a
+      // name, say) still starts and still runs its change; only its `ready` rejects.
+      // Strings, not functions: this file has no DOM types (see HasAttributes above).
+      await page.addInitScript(
+        `(() => {
+          const start = Document.prototype.startViewTransition;
+          if (!start) return;
+          window.__vtStarted = 0;
+          window.__vtAnimated = 0;
+          Document.prototype.startViewTransition = function (...args) {
+            window.__vtStarted += 1;
+            const transition = start.apply(this, args);
+            transition.ready.then(() => { window.__vtAnimated += 1; }, () => {});
+            return transition;
+          };
+        })()`,
+      );
+      const started = async (): Promise<number | undefined> =>
+        (await page.evaluate('window.__vtStarted')) as number | undefined;
+      const animated = async (): Promise<number> => (await page.evaluate('window.__vtAnimated')) as number;
+      const settled = async (where: string): Promise<void> => {
+        try {
+          await page.waitForFunction(
+            `!document.activeViewTransition && !document.querySelector('[style*="view-transition"]')`,
+          );
+        } catch {
+          fail(`after a change on ${where}, view transition names were left on the page.`);
+        }
+      };
+
+      // /identify/: tick one character.
+      const tick = async (): Promise<void> => {
+        await page.goto(`${origin}/identify/`, { waitUntil: 'domcontentloaded' });
+        await page.locator('key-results-grid .pnwm-krg-count').waitFor({ state: 'visible' });
+        const category = page.locator('pnwm-identify .pnwm-kfp-category').first();
+        await clickDisclosure(category.locator('h2 button').first(), 'a character category heading');
+        await clickDisclosure(category.locator('fieldset legend button').first(), 'a question heading');
+        await category.locator('fieldset input[type="checkbox"]').first().check();
+        // The count changes in the same update that names the new cards, so names
+        // exist by the time it reads "species match", and `settled` waits them out.
+        await page.waitForFunction(`/species match/.test(document.querySelector('.pnwm-krg-count')?.textContent ?? '')`);
+      };
+      await tick();
+      if ((await started()) === undefined) {
+        fail(`this browser has no document.startViewTransition, so nothing here can be checked.`);
+      }
+      if ((await started()) !== 1) {
+        fail(`ticking a character on /identify/ started ${await started()} view transitions, not 1.`);
+      }
+      await settled('/identify/');
+      if ((await animated()) !== 1) {
+        fail(`ticking a character on /identify/ started a view transition, but the browser skipped it.`);
+      }
+
+      // /browse/: open a family.
+      await page.goto(`${origin}/browse/`, { waitUntil: 'domcontentloaded' });
+      await clickDisclosure(page.locator('pnwm-taxon-browser .pnwm-tb-family-row h2 button').first(), 'a family heading');
+      if ((await started()) !== 1) {
+        fail(`opening a family on /browse/ started ${await started()} view transitions, not 1.`);
+      }
+      await settled('/browse/');
+      if ((await animated()) !== 1) {
+        fail(`opening a family on /browse/ started a view transition, but the browser skipped it.`);
+      }
+
+      // Under reduced motion, the same change runs no transition at all.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await tick();
+      if ((await started()) !== 0) {
+        fail(`under prefers-reduced-motion: reduce, ticking a character started a view transition.`);
+      }
+      if (await page.evaluate(`!!document.querySelector('[style*="view-transition"]')`)) {
+        fail(`under prefers-reduced-motion: reduce, ticking a character left view transition names on the page.`);
       }
     },
   },

@@ -11,6 +11,7 @@ import './pnwm-identify.ts';
 import './key-results-grid.ts';
 import './pnwm-analytics-dashboard.ts';
 import { initSiteSearch } from './site-search.ts';
+import { initPageTransitions } from './view-transitions.ts';
 import type { FilterChangeDetail } from '../types/index.ts';
 
 // Species-page wiring: forward filter-bar changes to the map and phenology chart.
@@ -31,3 +32,6 @@ if (occurrenceMap || phenologyChart) {
 
 // Header search, on every page. See site-search.ts for why it is not inline in base.njk.
 void initSiteSearch();
+
+// A species' name moves between its /identify/ card and its page. See view-transitions.ts.
+initPageTransitions();

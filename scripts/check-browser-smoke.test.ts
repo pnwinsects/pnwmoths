@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import {
   CHECKS,
   contentTypeFor,
+  isCancelledPageFade,
   parsePlottedCount,
   parseResultCount,
   parseTimeout,
@@ -307,5 +308,23 @@ describe('summarize', () => {
       { name: 'a', failure: null, pageErrors: ['e1', 'e2', 'e3', 'e4', 'e5'] },
     ]);
     assert.equal(errors.filter((e) => e.includes('page threw:')).length, 3);
+  });
+});
+
+describe('isCancelledPageFade', () => {
+  it('excuses Chrome cancelling a fade between pages', () => {
+    assert.equal(
+      isCancelledPageFade(new Error('Transition was aborted because of invalid state. ViewTransition opt-in disabled')),
+      true,
+    );
+  });
+
+  it('does not excuse any other view transition error', () => {
+    assert.equal(isCancelledPageFade(new Error('Transition was skipped')), false);
+    assert.equal(isCancelledPageFade(new Error('Transition was aborted because of invalid state')), false);
+  });
+
+  it('does not excuse an ordinary page error', () => {
+    assert.equal(isCancelledPageFade(new TypeError("Cannot read properties of undefined (reading 'slug')")), false);
   });
 });
