@@ -13,6 +13,7 @@ import './pnwm-analytics-dashboard.ts';
 import { initSiteSearch } from './site-search.ts';
 import { initPageTransitions } from './view-transitions.ts';
 import { initSkipLinks } from './skip-link.ts';
+import { initBackScroll } from './back-scroll.ts';
 import type { FilterChangeDetail } from '../types/index.ts';
 
 // Species-page wiring: forward filter-bar changes to the map and phenology chart.
@@ -39,3 +40,6 @@ initPageTransitions();
 
 // The skip link moves focus into <main> without leaving <main> focusable. See skip-link.ts.
 initSkipLinks();
+
+// iOS Safari shows a page restored for Back at the top; put it back. See back-scroll.ts.
+initBackScroll();
