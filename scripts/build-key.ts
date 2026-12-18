@@ -22,6 +22,8 @@ import { loadUnpublishedSpecies, isUnpublished, normalizeSlug } from '../src/_li
 import { formatEpithet, isEpithetQuoted } from '../src/_lib/format-epithet.ts';
 import { WEIGHT_ORDER_SQL, pickIdentifyPhoto } from '../src/_lib/photo-display.ts';
 import { folderIfRenamed } from '../src/_lib/photo-path.ts';
+import { buildQuestionGroups } from '../src/_lib/key-filter.ts';
+import { keyUrlNameProblems } from '../src/_lib/key-url.ts';
 import { derivedColumns, deriveKeyScores, readDerivableRecords } from './lib/key-derived-scores.ts';
 import { pathToFileURL } from 'node:url';
 
@@ -598,6 +600,18 @@ export async function main(): Promise<void> {
         `bitset length mismatch at index ${i}: expected ${expectedB64Len}, got ${b64.length}`
       );
     }
+  }
+
+  // 8a. Every character must have a name of its own in a link (#482, ADR 0065): a link
+  // names each ticked character by its question and its state, so two questions, or two
+  // states of one question, that come out with the same name could not be told apart.
+  const nameProblems = keyUrlNameProblems(buildQuestionGroups(artifact.characters));
+  if (nameProblems.length > 0) {
+    throw new Error(
+      `build-key: ${nameProblems.length} character name(s) would be ambiguous in an Identify link ` +
+        `(src/_lib/key-url.ts; reword one of each pair in data/key-scores.csv):\n  ` +
+        nameProblems.join('\n  ')
+    );
   }
 
   // 8b. ISSUE-43 regression guard: every emitted nav_image must be a real

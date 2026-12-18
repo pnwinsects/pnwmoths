@@ -38,6 +38,22 @@ export function buildCountText(hasSelection: boolean, count: number, total: numb
   return `Showing all ${total.toLocaleString('en-US')} species`;
 }
 
+/** Whether the key matrix, which the matching needs, has arrived. */
+export type KeyState = 'loading' | 'ready' | 'failed';
+
+/**
+ * The count line while there is a selection the key cannot match yet, or null once it can.
+ * A link or a reload ticks characters before the key matrix arrives (#482); without this
+ * the grid said "0 species match" and "No species match", which is false, and the count
+ * line is read out by screen readers.
+ */
+export function pendingCountText(hasSelection: boolean, keyState: KeyState): string | null {
+  if (!hasSelection) return null;
+  if (keyState === 'loading') return 'Finding the species that match…';
+  if (keyState === 'failed') return 'The key could not be loaded, so no species can be matched. Reload the page to try again.';
+  return null;
+}
+
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
@@ -51,6 +67,7 @@ export class KeyResultsGrid extends LitElement {
       matchedCount:   { type: Number },
       totalCount:     { type: Number },
       pathPrefix:     { type: String, attribute: 'path-prefix' },
+      keyState:       { attribute: false },
     };
   }
 
@@ -63,6 +80,7 @@ export class KeyResultsGrid extends LitElement {
   declare matchedCount: number;
   declare totalCount: number;
   declare pathPrefix: string;
+  declare keyState: KeyState;
 
   /** Slugs whose CDN thumbnail failed to load — rendered as the gray placeholder
    *  instead of a broken <img> (GRID-03/SC3: "no broken <img> tags appear in the grid").
@@ -76,6 +94,7 @@ export class KeyResultsGrid extends LitElement {
     this.matchedCount = 0;
     this.totalCount = 1190;
     this.pathPrefix = '';
+    this.keyState = 'ready';
     this._failedImages = new Set<string>();
   }
 
@@ -123,6 +142,10 @@ export class KeyResultsGrid extends LitElement {
     const count = this.matchedCount ?? 0;
     const countLine = html`<p class="pnwm-krg-count" aria-live="polite" aria-atomic="true">${buildCountText(this.hasSelection, count, total)}</p>`;
 
+    const pending = pendingCountText(this.hasSelection, this.keyState);
+    if (pending !== null) {
+      return html`<p class="pnwm-krg-count" aria-live="polite" aria-atomic="true">${pending}</p>`;
+    }
     if (!this.hasSelection) {
       return html`
         ${countLine}

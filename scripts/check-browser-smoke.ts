@@ -690,6 +690,96 @@ export const CHECKS: Check[] = [
     },
   },
   {
+    // #482 (ADR 0065): Identify keeps its ticks in the URL, so a link, a reload or Back
+    // shows the same selection. Back matters most: when the browser has not kept the page
+    // in memory it loads it again, and before this the ticks were gone. Headless Chrome
+    // never keeps it (its back-forward cache is off), so Back here is always that case.
+    name: 'identify: the ticks live in the URL, so Back brings back them, the open sections and both scroll positions',
+    async run({ page, origin }) {
+      await page.goto(`${origin}/identify/`, { waitUntil: 'domcontentloaded' });
+      const category = page.locator('pnwm-identify .pnwm-kfp-category').first();
+      await clickDisclosure(category.locator('h2 button').first(), 'a character category heading');
+      await clickDisclosure(category.locator('fieldset legend button').first(), 'a question heading');
+      await category.locator('fieldset input[type="checkbox"]').first().check();
+      // Parenthesized: it is compared with === below, which binds tighter than ??.
+      const countText = `(document.querySelector('key-results-grid .pnwm-krg-count')?.textContent ?? '')`;
+      // A count above 0: before the key matrix arrives a tick shows "0 species match".
+      await page.waitForFunction(`/^[1-9][\\d,]* species match/.test(${countText})`);
+      const count = (await page.evaluate(countText)) as string;
+
+      const search = new URL(page.url()).search;
+      if (!/^\?[a-z0-9-]+=[a-z0-9-]+$/.test(search)) {
+        fail(`ticking one character should put one question=state in the URL; it reads ${JSON.stringify(search)}.`);
+      }
+
+      // Open a second category with no tick in it: the URL does not say it is open, so
+      // only the saved history entry can bring it back.
+      const second = page.locator('pnwm-identify .pnwm-kfp-category').nth(1).locator('h2 button').first();
+      await clickDisclosure(second, 'a second category heading');
+      // Open every other category too, so the panel, which scrolls on its own above
+      // 768px, is taller than the window; then scroll it, and the window.
+      const closed = page.locator('pnwm-identify .pnwm-kfp-category h2 button[aria-expanded="false"]');
+      for (let left = await closed.count(); left > 0; left = await closed.count()) {
+        await closed.first().click();
+        await page.waitForFunction(`document.querySelectorAll('pnwm-identify .pnwm-kfp-category h2 button[aria-expanded="false"]').length < ${left}`);
+      }
+      const panel = `document.querySelector('.pnwm-identify-panel')`;
+      await page.evaluate(`${panel}.scrollTop = 300`);
+      const panelScrolled = (await page.evaluate(`${panel}.scrollTop`)) as number;
+      if (panelScrolled < 200) fail(`the filter panel did not scroll (${panelScrolled}px), so this check cannot test restoring it.`);
+      await page.evaluate('window.scrollTo(0, 1200)');
+      const scrolled = (await page.evaluate('window.scrollY')) as number;
+      if (scrolled < 200) fail(`the page did not scroll (${scrolled}px), so this check cannot test restoring it.`);
+      // Clicked from inside the page: Playwright's own click would first scroll the card
+      // into view, and the page would leave from somewhere else.
+      await page.evaluate(`(() => {
+        const cards = document.querySelectorAll('key-results-grid a.pnwm-krg-card');
+        cards[Math.min(12, cards.length - 1)].click();
+      })()`);
+      await page.waitForURL((url) => url.pathname.startsWith('/species/'));
+      await page.goBack();
+      try {
+        await page.waitForFunction(`${countText} === ${JSON.stringify(count)}`);
+      } catch {
+        fail(`after Back the results read ${JSON.stringify(await page.evaluate(countText))}, not ${JSON.stringify(count)}: the ticks were not read back from the URL.`);
+      }
+      if (!(await category.locator('fieldset input[type="checkbox"]').first().isChecked())) {
+        fail(`after Back the count is right but the box is not ticked.`);
+      }
+      if ((await second.getAttribute('aria-expanded')) !== 'true') {
+        fail(`after Back the second category, open when the reader left but holding no tick, is closed.`);
+      }
+      try {
+        await page.waitForFunction(`Math.abs(window.scrollY - ${scrolled}) < 4`, undefined, { timeout: 5000 });
+      } catch {
+        fail(`after Back the page is at ${await page.evaluate('window.scrollY')}px, not where it was (${scrolled}px).`);
+      }
+      try {
+        await page.waitForFunction(`Math.abs(${panel}.scrollTop - ${panelScrolled}) < 4`, undefined, { timeout: 5000 });
+      } catch {
+        fail(`after Back the filter panel is at ${await page.evaluate(`${panel}.scrollTop`)}px, not where it was (${panelScrolled}px).`);
+      }
+
+      // Clear all takes the ticks out of the URL.
+      await page.locator('.pnwm-kfp-sticky button').click();
+      if (new URL(page.url()).search !== '') {
+        fail(`Clear all left ${JSON.stringify(new URL(page.url()).search)} in the URL.`);
+      }
+
+      // A shared link, opened fresh: it ticks what the key has, and names what it does not.
+      await page.goto(`${origin}/identify/${search}&wing-shape=round`, { waitUntil: 'domcontentloaded' });
+      try {
+        await page.waitForFunction(`${countText} === ${JSON.stringify(count)}`);
+      } catch {
+        fail(`a link to ${search} read ${JSON.stringify(await page.evaluate(countText))}, not ${JSON.stringify(count)}.`);
+      }
+      const notice = (await page.locator('.pnwm-identify-panel > p.pnwm-kfp-note').textContent().catch(() => null)) ?? '';
+      if (!notice.includes('wing-shape')) {
+        fail(`a link naming a question the key does not have ("wing-shape") showed no notice naming it.`);
+      }
+    },
+  },
+  {
     // WCAG 1.4.10 (Reflow): at 320 CSS pixels, the width of a phone and of a desktop browser at
     // 400% zoom, a page must not scroll sideways. Every page did, by 8px, because of a Pico margin
     // on the header nav, and Browse reached 474px once a state was chosen (#206). Neither shows

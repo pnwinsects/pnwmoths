@@ -213,6 +213,16 @@ cost a debugging cycle to discover.
   produces stale-renderer errors on a detached node. Axis titles in Chart.js v4 need no
   plugin (`scales.{x,y}.title`); `beginAtZero: true` over `min: 0`.
 
+- **A component that draws its content after a fetch must restore the scroll position
+  itself.** When a page is loaded again from history, the browser restores its scroll position
+  once, early, against a page that is still short, and then gives up. `pnwm-identify` sets
+  `history.scrollRestoration = 'manual'`, saves `scrollY` into the history entry's state on
+  `pagehide` *and* on `visibilitychange` to hidden (phones discard background tabs without
+  `pagehide`), and scrolls back after its results are drawn (ADR 0065). An element that scrolls
+  on its own, like the sticky filter panel, needs its `scrollTop` saved too. In a Playwright check of
+  this, click with `element.click()` inside the page: Playwright's own click scrolls the target
+  into view first, so the page leaves from a different position than the one the check recorded.
+
 - **Reuse one OpenSeadragon instance across images** via `viewer.open()` to swap DZI
   sources — recreating the viewer per navigation flashes and re-initializes.
 
