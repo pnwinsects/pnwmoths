@@ -717,7 +717,10 @@ export const CHECKS: Check[] = [
       const scrolled = (await page.evaluate('window.scrollY')) as number;
       // Clicked from inside the page: Playwright's own click would first scroll the card
       // into view, and the page would leave from somewhere else.
-      await page.evaluate(`document.querySelectorAll('key-results-grid a.pnwm-krg-card')[12].click()`);
+      await page.evaluate(`(() => {
+        const cards = document.querySelectorAll('key-results-grid a.pnwm-krg-card');
+        cards[Math.min(12, cards.length - 1)].click();
+      })()`);
       await page.waitForURL((url) => url.pathname.startsWith('/species/'));
       await page.goBack();
       try {

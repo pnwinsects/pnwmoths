@@ -12,7 +12,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '../..');
 
 // Import exported symbols from the component (will fail until Task 2 creates the file)
-import { buildCategoryMap, PnwmIdentify, characterImageSrc, helpImageAlt, savedScrollY } from './pnwm-identify.ts';
+import { buildCategoryMap, PnwmIdentify, characterImageSrc, helpImageAlt, savedOpenSections, savedScrollY } from './pnwm-identify.ts';
 import type { Character } from '../types/index.ts';
 import type { KeyMatrix, KeySpecies } from '../types/schemas.ts';
 import { buildQuestionGroups } from '../_lib/key-filter.ts';
@@ -490,5 +490,34 @@ describe('savedScrollY', () => {
     assert.equal(savedScrollY('a string'), null);
     assert.equal(savedScrollY({ pnwmIdentifyScrollY: '1840' }), null);
     assert.equal(savedScrollY({ pnwmIdentifyScrollY: Number.NaN }), null);
+  });
+});
+
+describe('_applySavedOpenSections: Back reopens what the reader had open (#482)', () => {
+  test('opens the saved sections as well as those the link\'s ticks opened', () => {
+    const c = makeDepComponent();
+    c._applyLinkSelection('?does-the-forewing-have-a-stigma=yes');
+    c._applySavedOpenSections({ pnwmIdentifyOpen: { categories: ['Size'], questions: ['Approximate size'] } });
+    assert.deepEqual(c._expandedCategories, new Set(['Forewing color and pattern', 'Size']));
+    assert.deepEqual(c._expandedQuestions, new Set(['Does the forewing have a stigma?', 'Approximate size']));
+  });
+
+  test('changes nothing for an entry that saved nothing, as a shared link has', () => {
+    const c = makeDepComponent();
+    c._applyLinkSelection('?does-the-forewing-have-a-stigma=yes');
+    c._applySavedOpenSections(null);
+    assert.deepEqual(c._expandedCategories, new Set(['Forewing color and pattern']));
+  });
+});
+
+describe('savedOpenSections', () => {
+  test('reads lists of names, and nothing malformed', () => {
+    assert.deepEqual(
+      savedOpenSections({ pnwmIdentifyOpen: { categories: ['Size'], questions: [] } }),
+      { categories: ['Size'], questions: [] },
+    );
+    assert.equal(savedOpenSections(null), null);
+    assert.equal(savedOpenSections({ pnwmIdentifyOpen: { categories: 'Size', questions: [] } }), null);
+    assert.equal(savedOpenSections({ pnwmIdentifyOpen: { categories: [1], questions: [] } }), null);
   });
 });

@@ -85,6 +85,19 @@ const INATURALIST_PROJECT_URL = 'https://www.inaturalist.org/projects/pnwmoths';
 
 /** Where the page keeps its scroll position in the history entry (#482). */
 const SCROLL_KEY = 'pnwmIdentifyScrollY';
+/** Where it keeps which categories and questions are open, which the URL does not say. */
+const OPEN_KEY = 'pnwmIdentifyOpen';
+
+/** The open categories and questions saved in a history entry's state, if there are any. */
+export function savedOpenSections(state: unknown): { categories: string[]; questions: string[] } | null {
+  if (!state || typeof state !== 'object' || !(OPEN_KEY in state)) return null;
+  const open: unknown = Reflect.get(state, OPEN_KEY);
+  if (!open || typeof open !== 'object') return null;
+  const categories: unknown = Reflect.get(open, 'categories');
+  const questions: unknown = Reflect.get(open, 'questions');
+  const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every(x => typeof x === 'string');
+  return strings(categories) && strings(questions) ? { categories, questions } : null;
+}
 
 /** The scroll position saved in a history entry's state, if there is one. */
 export function savedScrollY(state: unknown): number | null {
@@ -170,6 +183,7 @@ export class PnwmIdentify extends LitElement {
     // drawn only after the key matrix arrives, by which time it has given up. So the page
     // keeps the position in the history entry and scrolls back once they are drawn.
     this._applyLinkSelection(location.search);
+    this._applySavedOpenSections(history.state);
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     addEventListener('pagehide', this._onPageHide);
     // If the reader starts scrolling before the results arrive, leave them where they go.
@@ -217,6 +231,18 @@ export class PnwmIdentify extends LitElement {
     this._expandedCategories = new Set(questions.flatMap(q => groups.get(q)?.[0]?.category ?? []));
   }
 
+  /**
+   * Open the categories and questions this history entry saved as open, so the page has
+   * the height it had when the reader left and the saved scroll position means the same
+   * place. A shared link has no saved entry, and keeps the sections its ticks opened.
+   */
+  _applySavedOpenSections(state: unknown): void {
+    const open = savedOpenSections(state);
+    if (!open) return;
+    this._expandedCategories = new Set([...this._expandedCategories, ...open.categories]);
+    this._expandedQuestions = new Set([...this._expandedQuestions, ...open.questions]);
+  }
+
   /** Put the selection in the page's URL, replacing the history entry rather than adding one. */
   _writeSelectionToUrl(): void {
     this._linkUnmatched = [];
@@ -225,10 +251,17 @@ export class PnwmIdentify extends LitElement {
     history.replaceState(history.state, '', `${location.pathname}${search}${location.hash}`);
   }
 
-  /** Keep the scroll position in the history entry, for when Back loads the page again. */
+  /**
+   * Keep the scroll position, and which sections are open, in the history entry, for when
+   * Back loads the page again.
+   */
   _saveScroll(): void {
     const state: unknown = history.state;
-    history.replaceState({ ...(state && typeof state === 'object' ? state : {}), [SCROLL_KEY]: scrollY }, '');
+    history.replaceState({
+      ...(state && typeof state === 'object' ? state : {}),
+      [SCROLL_KEY]: scrollY,
+      [OPEN_KEY]: { categories: [...this._expandedCategories], questions: [...this._expandedQuestions] },
+    }, '');
   }
 
   /**

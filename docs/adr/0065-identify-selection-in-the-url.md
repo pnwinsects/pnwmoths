@@ -36,7 +36,9 @@ when the page loads and writes it on every change.
 - **The page returns to its scroll position** when it is loaded again from history. The browser
   cannot do this itself, because the results are drawn only after the key matrix arrives; so the
   page keeps the position in its history entry when it is left, and scrolls back once the results
-  are drawn.
+  are drawn, unless the reader has started scrolling meanwhile. It keeps which categories and
+  questions were open there too, since the URL does not say, and the page must be as tall as it
+  was for the position to mean the same place.
 - **`build-key.ts` fails the build** if two questions, or two states of one question, come out with
   the same name, because a link could not tell them apart. The key has none today.
 
