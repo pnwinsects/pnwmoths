@@ -223,7 +223,9 @@ cost a debugging cycle to discover.
   272624); the skip link now makes `<main>` focusable only while it moves focus there
   (`skip-link.ts`). Don't put a lasting `tabindex` on a page's container. Playwright's
   browsers never restore pages from memory, so the smoke check sends `pagehide` and `pageshow`
-  itself; anything else here needs a phone.
+  itself; anything else here needs a phone. The same holds for every site Peter builds:
+  [workbench's practice on Back](https://github.com/rainhead/workbench/blob/main/practices/back-navigation.md)
+  (a private repo) gathers it with what other projects do.
 
 - **A component that draws its content after a fetch must restore the scroll position
   itself.** When a page is loaded again from history, the browser restores its scroll position

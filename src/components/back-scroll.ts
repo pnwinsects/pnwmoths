@@ -43,7 +43,10 @@ export function initBackScroll(): void {
     if (saved === null) return;
     const listeners = new AbortController();
     let moved = false;
-    for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
+    // Stop once the reader acts (a click covers a screen reader's activation, which sends
+    // none of the others), goes to another history entry of this page, or leaves it: a
+    // later look would then scroll to a position saved for somewhere else.
+    for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown', 'click', 'popstate', 'hashchange', 'pagehide']) {
       addEventListener(type, () => { moved = true; }, { once: true, passive: true, signal: listeners.signal });
     }
     const check = (): void => {
