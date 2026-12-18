@@ -82,7 +82,7 @@ h1, h2, h3, h4, h5, h6 {
   top: 8px;
 }
 
-/* The skip target is focusable only as a scroll/focus anchor — it is not an
+/* The skip link makes <main> focusable for a moment (skip-link.ts); it is not an
    interactive control, so it gets no focus ring of its own. */
 main:focus {
   outline: none;

@@ -889,6 +889,65 @@ export const CHECKS: Check[] = [
     },
   },
   {
+    // WCAG 2.4.1: the skip link moves keyboard focus into <main>, so the next Tab goes to
+    // the page's content rather than back to the top of the nav. <main> may be focusable
+    // only for that moment: left focusable, it makes iOS Safari jump to its top when Back
+    // restores the page (#480), which no browser here can show.
+    name: 'skip link: moves focus into the page, and leaves <main> unfocusable',
+    async run({ page, origin }) {
+      await page.goto(`${origin}/identify/`, { waitUntil: 'domcontentloaded' });
+      if (await page.evaluate(`document.querySelector('main').hasAttribute('tabindex')`)) {
+        fail(`<main> has a tabindex as the page loads; iOS Safari then loses the reader's place on Back (#480).`);
+      }
+      await page.keyboard.press('Tab');
+      if (!(await page.evaluate(`document.activeElement?.classList.contains('skip-link')`))) {
+        fail(`the first Tab did not reach the skip link.`);
+      }
+      await page.keyboard.press('Enter');
+      if (!(await page.evaluate(`document.activeElement === document.querySelector('main')`))) {
+        fail(`after the skip link, focus is on ${await page.evaluate(`document.activeElement?.tagName`)}, not <main>.`);
+      }
+      await page.keyboard.press('Tab');
+      if (!(await page.evaluate(`document.querySelector('main').contains(document.activeElement) && document.activeElement !== document.querySelector('main')`))) {
+        fail(`the Tab after the skip link went to ${await page.evaluate(`document.activeElement?.outerHTML.slice(0, 80)`)}, not into the page's content.`);
+      }
+      if (await page.evaluate(`document.querySelector('main').hasAttribute('tabindex')`)) {
+        fail(`<main> kept its tabindex after focus moved on.`);
+      }
+    },
+  },
+  {
+    // #480: iOS Safari shows a page that Back restores from its back-forward cache at the
+    // top, and back-scroll.ts puts it back where the reader left it. No browser here keeps
+    // pages in that cache, so this sends the two events Safari sends, with the position
+    // lost in between as Safari loses it, and requires the page to scroll back.
+    name: 'back: a page restored from the back-forward cache returns to where it was',
+    async run({ page, origin }) {
+      await page.goto(`${origin}/checklist/`, { waitUntil: 'load' });
+      await page.evaluate('window.scrollTo(0, 1500)');
+      const left = (await page.evaluate('window.scrollY')) as number;
+      if (left < 200) fail(`the checklist did not scroll (${left}px), so this check cannot test restoring it.`);
+      await page.evaluate(`(() => {
+        dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+        window.scrollTo(0, 0);
+        dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+      })()`);
+      try {
+        await page.waitForFunction(`Math.abs(window.scrollY - ${left}) < 4`, undefined, { timeout: 2000 });
+      } catch {
+        fail(`after a restore that lost the position, the page is at ${await page.evaluate('window.scrollY')}px, not where it was left (${left}px).`);
+      }
+      // A page loaded afresh (persisted false) is left alone. First let the restore's own
+      // second looks, at 100 and 500ms, go by.
+      await page.waitForTimeout(600);
+      await page.evaluate(`(() => { window.scrollTo(0, 0); dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false })); })()`);
+      await page.waitForTimeout(600);
+      if ((await page.evaluate('window.scrollY')) !== 0) {
+        fail(`a page shown without the back-forward cache was scrolled to ${await page.evaluate('window.scrollY')}px.`);
+      }
+    },
+  },
+  {
     // WCAG 1.4.10 (Reflow): at 320 CSS pixels, the width of a phone and of a desktop browser at
     // 400% zoom, a page must not scroll sideways. Every page did, by 8px, because of a Pico margin
     // on the header nav, and Browse reached 474px once a state was chosen (#206). Neither shows
