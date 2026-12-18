@@ -779,9 +779,12 @@ export const CHECKS: Check[] = [
         fail(`after Back the filter panel is at ${await page.evaluate(`${panel}.scrollTop`)}px, not where it was (${panelScrolled}px).`);
       }
 
-      // Clear all takes the ticks out of the URL.
+      // Clear all takes the ticks out of the URL. Waited for: the change, and the URL with
+      // it, runs inside a view transition (ADR 0066), a frame after the click.
       await page.locator('.pnwm-kfp-sticky button').click();
-      if (new URL(page.url()).search !== '') {
+      try {
+        await page.waitForFunction(`location.search === ''`, undefined, { timeout: 5000 });
+      } catch {
         fail(`Clear all left ${JSON.stringify(new URL(page.url()).search)} in the URL.`);
       }
 
