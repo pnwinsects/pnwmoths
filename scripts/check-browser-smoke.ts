@@ -701,8 +701,10 @@ export const CHECKS: Check[] = [
       await clickDisclosure(category.locator('h2 button').first(), 'a character category heading');
       await clickDisclosure(category.locator('fieldset legend button').first(), 'a question heading');
       await category.locator('fieldset input[type="checkbox"]').first().check();
-      const countText = `document.querySelector('key-results-grid .pnwm-krg-count')?.textContent ?? ''`;
-      await page.waitForFunction(`/species match/.test(${countText})`);
+      // Parenthesized: it is compared with === below, which binds tighter than ??.
+      const countText = `(document.querySelector('key-results-grid .pnwm-krg-count')?.textContent ?? '')`;
+      // A count above 0: before the key matrix arrives a tick shows "0 species match".
+      await page.waitForFunction(`/^[1-9][\\d,]* species match/.test(${countText})`);
       const count = (await page.evaluate(countText)) as string;
 
       const search = new URL(page.url()).search;

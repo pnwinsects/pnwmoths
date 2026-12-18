@@ -128,6 +128,8 @@ export class PnwmIdentify extends LitElement {
   declare _linkUnmatched: string[];
   /** _saveScroll bound to this element, as a `pagehide` listener that can be removed again. */
   declare _onPageHide: () => void;
+  /** True once the reader has scrolled, pressed a key or touched the page since it loaded. */
+  declare _readerMoved: boolean;
 
   /** Light DOM — Pico CSS must reach checkboxes, fieldsets, labels (D-03, PATTERNS.md) */
   createRenderRoot(): this { return this; }
@@ -144,6 +146,7 @@ export class PnwmIdentify extends LitElement {
     this._matchedCount = 0;
     this._linkUnmatched = [];
     this._onPageHide = () => this._saveScroll();
+    this._readerMoved = false;
   }
 
   /** Mirror pnwm-taxon-browser.ts line 106 */
@@ -169,6 +172,11 @@ export class PnwmIdentify extends LitElement {
     this._applyLinkSelection(location.search);
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     addEventListener('pagehide', this._onPageHide);
+    // If the reader starts scrolling before the results arrive, leave them where they go.
+    // Their input, not the scroll position, says so: the position moves on its own too.
+    for (const type of ['wheel', 'touchstart', 'keydown']) {
+      addEventListener(type, () => { this._readerMoved = true; }, { once: true, passive: true });
+    }
     // Async: fetch full matrix (bitsets) for computeMatching
     try {
       const res = await fetch(`${this._prefix}key-matrix.json`);
@@ -223,13 +231,16 @@ export class PnwmIdentify extends LitElement {
     history.replaceState({ ...(state && typeof state === 'object' ? state : {}), [SCROLL_KEY]: scrollY }, '');
   }
 
-  /** Once the results are drawn, return to the scroll position this history entry saved. */
+  /**
+   * Once the results are drawn, return to the scroll position this history entry saved,
+   * unless the reader has started moving about the page in the meantime.
+   */
   async _restoreScroll(): Promise<void> {
     const y = savedScrollY(history.state);
     if (y === null) return;
     await this.updateComplete;
     await this.querySelector<KeyResultsGrid>('key-results-grid')?.updateComplete;
-    scrollTo(0, y);
+    if (!this._readerMoved) scrollTo(0, y);
   }
 
   // ---------------------------------------------------------------------------
