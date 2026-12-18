@@ -104,10 +104,10 @@
       </div>
     </nav>
   </header>
-  {#- tabindex="-1" makes <main> a valid target for the skip link: without it the
-     browser moves the scroll position but leaves focus on <body>, so the next Tab
-     returns to the top of the nav. -#}
-  <main id="main-content" tabindex="-1">
+  {#- No tabindex here: a focusable <main> makes iOS Safari jump to its top when Back
+     restores the page (#480). The skip link makes it focusable only while it moves
+     focus there; see src/components/skip-link.ts. -#}
+  <main id="main-content">
     <div class="content-wrapper">
       {{ content | safe }}
     </div>

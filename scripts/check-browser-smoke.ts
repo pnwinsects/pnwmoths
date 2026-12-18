@@ -889,6 +889,34 @@ export const CHECKS: Check[] = [
     },
   },
   {
+    // WCAG 2.4.1: the skip link moves keyboard focus into <main>, so the next Tab goes to
+    // the page's content rather than back to the top of the nav. <main> may be focusable
+    // only for that moment: left focusable, it makes iOS Safari jump to its top when Back
+    // restores the page (#480), which no browser here can show.
+    name: 'skip link: moves focus into the page, and leaves <main> unfocusable',
+    async run({ page, origin }) {
+      await page.goto(`${origin}/identify/`, { waitUntil: 'domcontentloaded' });
+      if (await page.evaluate(`document.querySelector('main').hasAttribute('tabindex')`)) {
+        fail(`<main> has a tabindex as the page loads; iOS Safari then loses the reader's place on Back (#480).`);
+      }
+      await page.keyboard.press('Tab');
+      if (!(await page.evaluate(`document.activeElement?.classList.contains('skip-link')`))) {
+        fail(`the first Tab did not reach the skip link.`);
+      }
+      await page.keyboard.press('Enter');
+      if (!(await page.evaluate(`document.activeElement === document.querySelector('main')`))) {
+        fail(`after the skip link, focus is on ${await page.evaluate(`document.activeElement?.tagName`)}, not <main>.`);
+      }
+      await page.keyboard.press('Tab');
+      if (!(await page.evaluate(`document.querySelector('main').contains(document.activeElement) && document.activeElement !== document.querySelector('main')`))) {
+        fail(`the Tab after the skip link went to ${await page.evaluate(`document.activeElement?.outerHTML.slice(0, 80)`)}, not into the page's content.`);
+      }
+      if (await page.evaluate(`document.querySelector('main').hasAttribute('tabindex')`)) {
+        fail(`<main> kept its tabindex after focus moved on.`);
+      }
+    },
+  },
+  {
     // WCAG 1.4.10 (Reflow): at 320 CSS pixels, the width of a phone and of a desktop browser at
     // 400% zoom, a page must not scroll sideways. Every page did, by 8px, because of a Pico margin
     // on the header nav, and Browse reached 474px once a state was chosen (#206). Neither shows
