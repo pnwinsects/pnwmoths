@@ -74,3 +74,4 @@ product is and who it's for, see [PRODUCT.md](../../PRODUCT.md).
 | [0063](0063-placements-applied-a-genus-at-a-time.md) | MPG's family, subfamily and tribe are applied a whole genus at a time, a genus MPG splits or the curator ruled on is left alone, and the crosswalk may be empty | Accepted |
 | [0064](0064-account-keeps-each-specimen-together.md) | A tiled species account keeps each specimen's tiles and photographs together, dorsal before ventral, so a specimen tiled on one side only no longer shows that side first | Accepted |
 | [0065](0065-identify-selection-in-the-url.md) | Identify keeps its ticked characters in the URL, each named by its question and state, so a link, a reload or Back shows the same selection | Accepted |
+| [0066](0066-view-transitions.md) | Changes on Identify and Browse, and moves between pages, are shown as view transitions, naming only what is on screen, and nothing moves under reduced motion | Accepted |

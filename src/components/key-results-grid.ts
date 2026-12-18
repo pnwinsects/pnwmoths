@@ -7,6 +7,7 @@ import { repeat } from 'lit/directives/repeat.js';
 import type { KeySpecies } from '../types/schemas.ts';
 import { derivativeUrl } from '../_lib/derivative-url.ts';
 import { photoPath } from '../_lib/photo-path.ts';
+import { inView } from './view-transitions.ts';
 
 const CDN_BASE_URL = 'https://moths.pnwinsects.org';
 
@@ -122,7 +123,7 @@ export class KeyResultsGrid extends LitElement {
   // — 862 duplicated names on a full /identify/ result set (axe image-redundant-alt).
   _renderCard(sp: KeySpecies): TemplateResult {
     return html`
-      <a class="pnwm-krg-card" href="${this._prefix}species/${sp.slug}/">
+      <a class="pnwm-krg-card" href="${this._prefix}species/${sp.slug}/" data-slug=${sp.slug}>
         ${sp.nav_image && !this._failedImages.has(sp.slug)
           ? html`<img
               src="${buildCardUrl(sp.slug, sp.nav_image, 320, sp.nav_folder)}"
@@ -135,6 +136,29 @@ export class KeyResultsGrid extends LitElement {
           <em>${sp.genus} ${sp.epithet}</em>${sp.common_name ? html`<br><span class="pnwm-krg-common">${sp.common_name}</span>` : ''}
         </div>
       </a>`;
+  }
+
+  /**
+   * Name each card in view, so a view transition moves it (theme.css, `.krg-card`).
+   * Only cards in view: a selection can match hundreds, and the browser takes a
+   * picture of every named element. Cards keep a name they already have, so a card
+   * named before a change and moved out of view by it slides out rather than vanishing.
+   * The names are set here rather than in a stylesheet because each must be unique.
+   */
+  nameCardsInView(): void {
+    for (const card of this.querySelectorAll<HTMLElement>('a.pnwm-krg-card')) {
+      if (card.style.viewTransitionName || !inView(card)) continue;
+      card.style.viewTransitionName = `krg-${CSS.escape(card.dataset['slug'] ?? '')}`;
+      card.style.viewTransitionClass = 'krg-card';
+    }
+  }
+
+  /** Take away the names nameCardsInView gave. */
+  clearCardNames(): void {
+    for (const card of this.querySelectorAll<HTMLElement>('a.pnwm-krg-card')) {
+      card.style.viewTransitionName = '';
+      card.style.viewTransitionClass = '';
+    }
   }
 
   render(): TemplateResult {

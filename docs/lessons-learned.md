@@ -223,6 +223,17 @@ cost a debugging cycle to discover.
   this, click with `element.click()` inside the page: Playwright's own click scrolls the target
   into view first, so the page leaves from a different position than the one the check recorded.
 
+- **A view transition delays a Lit change by a frame, and that breaks tests holding a
+  handle.** `withViewTransition` (`src/components/view-transitions.ts`, ADR 0066) runs a
+  change only after the browser has taken its picture of the old page. A test that clicks
+  and then takes an element handle gets the element from *before* the change; if Lit
+  replaces that element, the handle never sees the new text. In the smoke checks, look an
+  element up afresh on every poll (a string passed to `waitForFunction`) rather than
+  holding a handle across a change. Three more things to know before adding a transition:
+  give names from the page or by script, never from a shadow root's styles (Firefox and
+  Safari ignore them); name only what is on screen; and take every name away when the
+  animation ends, or the next transition skips.
+
 - **Reuse one OpenSeadragon instance across images** via `viewer.open()` to swap DZI
   sources — recreating the viewer per navigation flashes and re-initializes.
 

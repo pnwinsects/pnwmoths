@@ -2,6 +2,18 @@ import { LitElement, html, type PropertyDeclarations, type TemplateResult } from
 import { derivativeUrl } from '../_lib/derivative-url.ts';
 import { photoPath } from '../_lib/photo-path.ts';
 import { SpeciesStateSchema, SpeciesDistrictSchema, type SpeciesState, type SpeciesDistrict, type TaxonFamily, type TaxonSubfamily, type TaxonTribe, type TaxonGenus, type NavImage } from '../types/index.ts';
+import { inView, withViewTransition } from './view-transitions.ts';
+
+/** Every row of the tree: a family, subfamily, tribe or genus with its heading and contents. */
+const ROW_SELECTOR = '.pnwm-tb-family-row, .pnwm-tb-subfamily-row, .pnwm-tb-tribe-row, .pnwm-tb-genus-row';
+
+/** True when any row containing `row` already has a view transition name. */
+function insideNamedRow(row: HTMLElement): boolean {
+  for (let up = row.parentElement?.closest<HTMLElement>(ROW_SELECTOR); up; up = up.parentElement?.closest<HTMLElement>(ROW_SELECTOR)) {
+    if (up.style.viewTransitionName) return true;
+  }
+  return false;
+}
 
 const STATE_NAMES: Record<string, string> = {
   BC: 'British Columbia',
@@ -454,6 +466,62 @@ class PnwmTaxonBrowser extends LitElement {
     this._selectedDistrict = (e.target as HTMLSelectElement).value;
   }
 
+  // --- Motion ---
+
+  /**
+   * Open or close a row as a view transition (view-transitions.ts): the rows below
+   * slide down or up as whole rows instead of jumping, and the opened row's children
+   * grow in (or shrink away on closing). The pressed row itself and the rows that
+   * contain it change shape, so only the pressed row's heading is named; naming the
+   * whole row would stretch its old picture into the new one.
+   * Where transitions are off, `change` runs at once.
+   */
+  _animateToggle(e: Event, change: () => void): void {
+    const pressed = e.currentTarget instanceof Element ? e.currentTarget.closest<HTMLElement>(ROW_SELECTOR) : null;
+    if (!pressed) { change(); return; }
+    withViewTransition(async (animating) => {
+      change();
+      if (!animating) return;
+      await this.updateComplete;
+      this._nameRowsInView(pressed);
+    }, {
+      before: () => { this._clearRowNames(); this._nameRowsInView(pressed); },
+      after: () => this._clearRowNames(),
+    });
+  }
+
+  /**
+   * Name each row in view for a view transition, keeping names already given (so a row
+   * named before the change and pushed out of view slides out rather than vanishing).
+   * Only rows in view: the full tree has thousands. A row inside a named row is left
+   * to move with it.
+   */
+  _nameRowsInView(pressed: HTMLElement): void {
+    for (const row of this.querySelectorAll<HTMLElement>(ROW_SELECTOR)) {
+      if (row.style.viewTransitionName || !inView(row)) continue;
+      if (row.contains(pressed)) {
+        // The pressed row and the rows containing it: only the pressed row's heading.
+        const heading = row === pressed ? row.querySelector<HTMLElement>(':scope > :is(h2, h3, h4, h5, h6)') : null;
+        if (heading && !heading.style.viewTransitionName) {
+          heading.style.viewTransitionName = `tb-h-${CSS.escape(row.id)}`;
+          heading.style.viewTransitionClass = 'tb-heading';
+        }
+        continue;
+      }
+      if (insideNamedRow(row)) continue;
+      row.style.viewTransitionName = `tb-${CSS.escape(row.id)}`;
+      row.style.viewTransitionClass = 'tb-row';
+    }
+  }
+
+  /** Take away the names _nameRowsInView gave. */
+  _clearRowNames(): void {
+    for (const el of this.querySelectorAll<HTMLElement>('[style*="view-transition"]')) {
+      el.style.viewTransitionName = '';
+      el.style.viewTransitionClass = '';
+    }
+  }
+
   // --- Expand/collapse handlers ---
   // CRITICAL: Use new Set (not .add()) — Lit detects change by object identity (Pitfall 6)
 
@@ -639,7 +707,7 @@ class PnwmTaxonBrowser extends LitElement {
     const heading = html`<button
       type="button"
       aria-expanded="${expanded}"
-      @click=${() => this._toggleGenus(key)}
+      @click=${(e: Event) => this._animateToggle(e, () => this._toggleGenus(key))}
     >${genus.name}${this._noRecordsNote(slugs)}</button>`;
     return html`
       <div class="${this._rowClass('pnwm-tb-genus-row', slugs)}" id="${taxonFragment(target)}">
@@ -671,7 +739,7 @@ class PnwmTaxonBrowser extends LitElement {
     const heading = html`<button
       type="button"
       aria-expanded="${expanded}"
-      @click=${() => this._toggleTribe(key)}
+      @click=${(e: Event) => this._animateToggle(e, () => this._toggleTribe(key))}
     >${tribe.name}${this._noRecordsNote(slugs)}</button>`;
     return html`
       <div class="${this._rowClass('pnwm-tb-tribe-row', slugs)}" id="${taxonFragment(target)}">
@@ -701,7 +769,7 @@ class PnwmTaxonBrowser extends LitElement {
     const heading = html`<button
       type="button"
       aria-expanded="${expanded}"
-      @click=${() => this._toggleSubfamily(key)}
+      @click=${(e: Event) => this._animateToggle(e, () => this._toggleSubfamily(key))}
     >${subfam.name}${this._noRecordsNote(slugs)}</button>`;
     return html`
       <div class="${this._rowClass('pnwm-tb-subfamily-row', slugs)}" id="${taxonFragment(target)}">
@@ -723,7 +791,7 @@ class PnwmTaxonBrowser extends LitElement {
           <button
             type="button"
             aria-expanded="${expanded}"
-            @click=${() => this._toggleFamily(family.name)}
+            @click=${(e: Event) => this._animateToggle(e, () => this._toggleFamily(family.name))}
           >${family.name}${this._noRecordsNote(slugs)}</button>
         </h2>
         ${!expanded ? this._renderImageStrip(family.navImages, (slug) => this._expandToSpecies(slug)) : ''}

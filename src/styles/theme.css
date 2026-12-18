@@ -1058,6 +1058,74 @@ pnwm-occurrence-popup .pnwm-occ-note {
   font-size: 0.9em;
 }
 
+/* --- View transitions --- */
+/* The browser takes a picture of the page before a change and after it, and animates
+   between them (src/components/view-transitions.ts). All of it sits inside
+   no-preference, so under reduced motion pages and results change at once.
+   These rules must stay in the page's stylesheet: a ::view-transition rule in a
+   component's shadow styles does not apply. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Between pages: the old page fades into the new one, briefly. The header is the
+     same picture on both, so it holds still without a name of its own. */
+  @view-transition {
+    navigation: auto;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 150ms;
+  }
+
+  /* While a transition runs its pictures cover the page; letting presses through to
+     the page underneath means a quick second tick in the identify panel is not lost. */
+  ::view-transition {
+    pointer-events: none;
+  }
+
+  /* A species' name moves from its card on /identify/ into its page's heading
+     (the card's name is set from script, for the card the reader opened). */
+  .species-title h1 em {
+    view-transition-name: species-name;
+  }
+  ::view-transition-group(species-name) {
+    animation-duration: 250ms;
+    animation-timing-function: ease-in-out;
+  }
+
+  /* /identify/ results: cards that stay slide to their new places; cards that leave
+     shrink and fade; cards that arrive grow and fade in. The names are set from
+     script on the cards in view (key-results-grid.ts, nameCardsInView). */
+  /* /browse/ rows: the same, for the rows of the tree in view below a row that opens or
+     closes (pnwm-taxon-browser.ts, _nameRowsInView). The pressed row's heading is
+     named too (class tb-heading). Its triangle turns while the heading moves, so its
+     old picture is dropped at once: cross-fading the two triangles draws a star. */
+  ::view-transition-group(*.krg-card),
+  ::view-transition-group(*.tb-row) {
+    animation-duration: 220ms;
+    animation-timing-function: ease-out;
+  }
+  ::view-transition-old(*.krg-card):only-child,
+  ::view-transition-old(*.tb-row):only-child {
+    animation: 160ms ease-in both pnwm-vt-shrink-out;
+  }
+  ::view-transition-new(*.krg-card):only-child,
+  ::view-transition-new(*.tb-row):only-child {
+    animation: 220ms ease-out both pnwm-vt-grow-in;
+  }
+  ::view-transition-old(*.tb-heading) {
+    display: none;
+  }
+  ::view-transition-new(*.tb-heading) {
+    animation: none;
+  }
+}
+
+@keyframes pnwm-vt-shrink-out {
+  to { opacity: 0; transform: scale(0.85); }
+}
+@keyframes pnwm-vt-grow-in {
+  from { opacity: 0; transform: scale(0.85); }
+}
+
 /* --- Reduced motion --- */
 /* Honor the OS "reduce motion" setting: neutralize transitions, animations, and
    smooth scrolling. Shadow-DOM components carry their own copy of this guard
