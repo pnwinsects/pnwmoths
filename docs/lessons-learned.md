@@ -213,6 +213,18 @@ cost a debugging cycle to discover.
   produces stale-renderer errors on a detached node. Axis titles in Chart.js v4 need no
   plugin (`scales.{x,y}.title`); `beginAtZero: true` over `min: 0`.
 
+- **iOS Safari loses the scroll position when Back restores a page from memory, and a
+  focusable `<main>` makes it worse.** The page comes back whole (ticks, open sections) but at
+  the top: an on-page log on an iPhone showed `scrollY` already 0 when `pageshow` fired with
+  `persisted` true, and nothing of ours had scrolled it (#480, WebKit bug 273617).
+  `back-scroll.ts` saves each page's position in its history entry on `pagehide` and scrolls
+  back on such a `pageshow`. Separately, a `<main tabindex="-1">` left in the page made iOS
+  Safari show the right place for a moment and then jump to the top of `<main>` (WebKit bug
+  272624); the skip link now makes `<main>` focusable only while it moves focus there
+  (`skip-link.ts`). Don't put a lasting `tabindex` on a page's container. Playwright's
+  browsers never restore pages from memory, so the smoke check sends `pagehide` and `pageshow`
+  itself; anything else here needs a phone.
+
 - **A component that draws its content after a fetch must restore the scroll position
   itself.** When a page is loaded again from history, the browser restores its scroll position
   once, early, against a page that is still short, and then gives up. `pnwm-identify` sets
