@@ -12,7 +12,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '../..');
 
 // Import exported symbols from the component (will fail until Task 2 creates the file)
-import { buildCategoryMap, PnwmIdentify, characterImageSrc, helpImageAlt } from './pnwm-identify.ts';
+import { buildCategoryMap, PnwmIdentify, characterImageSrc, helpImageAlt, savedScrollY } from './pnwm-identify.ts';
 import type { Character } from '../types/index.ts';
 import type { KeyMatrix, KeySpecies } from '../types/schemas.ts';
 import { buildQuestionGroups } from '../_lib/key-filter.ts';
@@ -432,5 +432,63 @@ describe('_renderQuestion structural: <details> iff image_filename (Phase 43 RED
     const char = makeChar({ id: 10, category: 'Color', question: 'Forewing', state: 'Black', image_filename: 'Black Forewing.webp', alt_text: null });
     const alt = helpImageAlt(char.state, char.alt_text);
     assert.strictEqual(alt, 'Black');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Issue #482: the selection in the URL (ADR 0065). Reading a link is tested here;
+// writing the URL needs a browser's history, so npm run smoke:browser checks it.
+// ---------------------------------------------------------------------------
+
+describe('_applyLinkSelection: a link ticks its characters (#482)', () => {
+  test('ticks what the link names and opens its category and question', () => {
+    const c = makeDepComponent();
+    c._applyLinkSelection('?does-the-forewing-have-a-stigma=yes');
+    assert.deepEqual(c._selection, new Map([['Does the forewing have a stigma?', new Set([1])]]));
+    assert.deepEqual(c._expandedCategories, new Set(['Forewing color and pattern']));
+    assert.deepEqual(c._expandedQuestions, new Set(['Does the forewing have a stigma?']));
+    assert.deepEqual(c._linkUnmatched, []);
+  });
+
+  test('keeps a follow-up question\'s tick when the link also gives the answer that shows it', () => {
+    const c = makeDepComponent();
+    c._applyLinkSelection('?does-the-forewing-have-a-stigma=yes&is-the-stigma-very-large=yes');
+    assert.equal(c._selection.get('Is the stigma very large?')?.has(3), true);
+  });
+
+  test('drops a follow-up question\'s tick without the answer that shows it, as the page does', () => {
+    const c = makeDepComponent();
+    c._applyLinkSelection('?is-the-stigma-very-large=yes');
+    assert.equal(c._selection.has('Is the stigma very large?'), false);
+  });
+
+  test('reports what the key does not have, and forgets it at the next change', () => {
+    const c = makeDepComponent();
+    c._applyLinkSelection('?does-the-forewing-have-a-stigma=maybe&wing-shape=round');
+    assert.deepEqual(c._linkUnmatched, ['does-the-forewing-have-a-stigma=maybe', 'wing-shape']);
+    assert.equal(c._hasSelection(), false);
+    c._onCheckboxChange('Does the forewing have a stigma?', 2, true);
+    assert.deepEqual(c._linkUnmatched, []);
+  });
+
+  test('an empty query string ticks nothing', () => {
+    const c = makeDepComponent();
+    c._applyLinkSelection('');
+    assert.equal(c._hasSelection(), false);
+    assert.deepEqual(c._linkUnmatched, []);
+  });
+});
+
+describe('savedScrollY', () => {
+  test('reads the position the page saved', () => {
+    assert.equal(savedScrollY({ pnwmIdentifyScrollY: 1840 }), 1840);
+  });
+
+  test('is null for a history entry the page saved nothing in, or something unusable', () => {
+    assert.equal(savedScrollY(null), null);
+    assert.equal(savedScrollY({}), null);
+    assert.equal(savedScrollY('a string'), null);
+    assert.equal(savedScrollY({ pnwmIdentifyScrollY: '1840' }), null);
+    assert.equal(savedScrollY({ pnwmIdentifyScrollY: Number.NaN }), null);
   });
 });

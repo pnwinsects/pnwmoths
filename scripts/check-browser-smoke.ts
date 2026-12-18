@@ -690,6 +690,56 @@ export const CHECKS: Check[] = [
     },
   },
   {
+    // #482 (ADR 0065): Identify keeps its ticks in the URL, so a link, a reload or Back
+    // shows the same selection. Back matters most: when the browser has not kept the page
+    // in memory it loads it again, and before this the ticks were gone. Headless Chrome
+    // never keeps it (its back-forward cache is off), so Back here is always that case.
+    name: 'identify: the ticks live in the URL, so Back brings them and the scroll position back',
+    async run({ page, origin }) {
+      await page.goto(`${origin}/identify/`, { waitUntil: 'domcontentloaded' });
+      const category = page.locator('pnwm-identify .pnwm-kfp-category').first();
+      await clickDisclosure(category.locator('h2 button').first(), 'a character category heading');
+      await clickDisclosure(category.locator('fieldset legend button').first(), 'a question heading');
+      await category.locator('fieldset input[type="checkbox"]').first().check();
+      const countText = `document.querySelector('key-results-grid .pnwm-krg-count')?.textContent ?? ''`;
+      await page.waitForFunction(`/species match/.test(${countText})`);
+      const count = (await page.evaluate(countText)) as string;
+
+      const search = new URL(page.url()).search;
+      if (!/^\?[a-z0-9-]+=[a-z0-9-]+$/.test(search)) {
+        fail(`ticking one character should put one question=state in the URL; it reads ${JSON.stringify(search)}.`);
+      }
+
+      // Scroll into the results, open a species, and come back.
+      await page.evaluate('window.scrollTo(0, 1200)');
+      const scrolled = (await page.evaluate('window.scrollY')) as number;
+      // Clicked from inside the page: Playwright's own click would first scroll the card
+      // into view, and the page would leave from somewhere else.
+      await page.evaluate(`document.querySelectorAll('key-results-grid a.pnwm-krg-card')[12].click()`);
+      await page.waitForURL((url) => url.pathname.startsWith('/species/'));
+      await page.goBack();
+      try {
+        await page.waitForFunction(`${countText} === ${JSON.stringify(count)}`);
+      } catch {
+        fail(`after Back the results read ${JSON.stringify(await page.evaluate(countText))}, not ${JSON.stringify(count)}: the ticks were not read back from the URL.`);
+      }
+      if (!(await category.locator('fieldset input[type="checkbox"]').first().isChecked())) {
+        fail(`after Back the count is right but the box is not ticked.`);
+      }
+      try {
+        await page.waitForFunction(`Math.abs(window.scrollY - ${scrolled}) < 4`, undefined, { timeout: 5000 });
+      } catch {
+        fail(`after Back the page is at ${await page.evaluate('window.scrollY')}px, not where it was (${scrolled}px).`);
+      }
+
+      // Clear all takes the ticks out of the URL.
+      await page.locator('.pnwm-kfp-sticky button').click();
+      if (new URL(page.url()).search !== '') {
+        fail(`Clear all left ${JSON.stringify(new URL(page.url()).search)} in the URL.`);
+      }
+    },
+  },
+  {
     // WCAG 1.4.10 (Reflow): at 320 CSS pixels, the width of a phone and of a desktop browser at
     // 400% zoom, a page must not scroll sideways. Every page did, by 8px, because of a Pico margin
     // on the header nav, and Browse reached 474px once a state was chosen (#206). Neither shows

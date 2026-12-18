@@ -12,6 +12,8 @@ import type { KeyMatrix, KeySpecies } from '../types/schemas.ts';
 import { validateKeyMatrix } from './key-matrix-cache.ts';
 import { computeMatching, buildQuestionGroups, type QuestionGroups } from '../_lib/key-filter.ts';
 import { isQuestionVisible, pruneHiddenSelections } from '../_lib/key-dependencies.ts';
+import { searchToSelection, selectionToSearch } from '../_lib/key-url.ts';
+import type { KeyResultsGrid } from './key-results-grid.ts';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -81,6 +83,16 @@ export function buildCategoryMap(characters: Character[]): CategoryMap {
 const RECORDS_CATEGORIES = new Set(['Distribution', 'Seasonality']);
 const INATURALIST_PROJECT_URL = 'https://www.inaturalist.org/projects/pnwmoths';
 
+/** Where the page keeps its scroll position in the history entry (#482). */
+const SCROLL_KEY = 'pnwmIdentifyScrollY';
+
+/** The scroll position saved in a history entry's state, if there is one. */
+export function savedScrollY(state: unknown): number | null {
+  if (!state || typeof state !== 'object' || !(SCROLL_KEY in state)) return null;
+  const y: unknown = Reflect.get(state, SCROLL_KEY);
+  return typeof y === 'number' && Number.isFinite(y) ? y : null;
+}
+
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
@@ -98,6 +110,7 @@ export class PnwmIdentify extends LitElement {
       _questionGroups:    { attribute: false, state: true },
       _matchedSpecies:    { attribute: false, state: true },
       _matchedCount:      { state: true },
+      _linkUnmatched:     { attribute: false, state: true },
     };
   }
 
@@ -111,6 +124,10 @@ export class PnwmIdentify extends LitElement {
   declare _questionGroups: QuestionGroups | null;
   declare _matchedSpecies: KeySpecies[];
   declare _matchedCount: number;
+  /** What the page's link named that the key does not have, as `question` or `question=state`. */
+  declare _linkUnmatched: string[];
+  /** _saveScroll bound to this element, as a `pagehide` listener that can be removed again. */
+  declare _onPageHide: () => void;
 
   /** Light DOM — Pico CSS must reach checkboxes, fieldsets, labels (D-03, PATTERNS.md) */
   createRenderRoot(): this { return this; }
@@ -125,6 +142,8 @@ export class PnwmIdentify extends LitElement {
     this._questionGroups = null;
     this._matchedSpecies = [];
     this._matchedCount = 0;
+    this._linkUnmatched = [];
+    this._onPageHide = () => this._saveScroll();
   }
 
   /** Mirror pnwm-taxon-browser.ts line 106 */
@@ -143,6 +162,13 @@ export class PnwmIdentify extends LitElement {
     // fetch below resolves. Reassigned to the matrix's groups on fetch success
     // (identical character set).
     this._questionGroups = buildQuestionGroups(data.characters);
+    // The ticks live in the URL (#482, ADR 0065), so a link or a reload shows the same
+    // selection. The browser cannot restore the scroll position itself: the results are
+    // drawn only after the key matrix arrives, by which time it has given up. So the page
+    // keeps the position in the history entry and scrolls back once they are drawn.
+    this._applyLinkSelection(location.search);
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    addEventListener('pagehide', this._onPageHide);
     // Async: fetch full matrix (bitsets) for computeMatching
     try {
       const res = await fetch(`${this._prefix}key-matrix.json`);
@@ -150,10 +176,60 @@ export class PnwmIdentify extends LitElement {
       validateKeyMatrix(raw);
       this._keyMatrix = raw;
       this._questionGroups = buildQuestionGroups(raw.characters);
+      if (this._hasSelection()) this._dispatchFilterChange();
     } catch (err) {
       // soft degradation: grid stays in "prompt" state; panel still interactive
       console.error('[pnwm-identify] matrix fetch failed:', err);
     }
+    await this._restoreScroll();
+  }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    removeEventListener('pagehide', this._onPageHide);
+  }
+
+  // ---------------------------------------------------------------------------
+  // The selection in the URL (#482, ADR 0065)
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Tick what a link names, and open the categories and questions that hold those ticks.
+   * A tick on a question that appears only after another answer is dropped without
+   * that answer, as it is when the reader unticks the answer on the page.
+   */
+  _applyLinkSelection(search: string): void {
+    if (!this._questionGroups) return;
+    const groups = this._questionGroups;
+    const { selection, unmatched } = searchToSelection(search, groups);
+    this._selection = pruneHiddenSelections(selection, groups);
+    this._linkUnmatched = unmatched;
+    const questions = [...this._selection.keys()];
+    this._expandedQuestions = new Set(questions);
+    this._expandedCategories = new Set(questions.flatMap(q => groups.get(q)?.[0]?.category ?? []));
+  }
+
+  /** Put the selection in the page's URL, replacing the history entry rather than adding one. */
+  _writeSelectionToUrl(): void {
+    this._linkUnmatched = [];
+    if (typeof history === 'undefined' || !this._questionGroups) return;
+    const search = selectionToSearch(this._selection, this._questionGroups);
+    history.replaceState(history.state, '', `${location.pathname}${search}${location.hash}`);
+  }
+
+  /** Keep the scroll position in the history entry, for when Back loads the page again. */
+  _saveScroll(): void {
+    const state: unknown = history.state;
+    history.replaceState({ ...(state && typeof state === 'object' ? state : {}), [SCROLL_KEY]: scrollY }, '');
+  }
+
+  /** Once the results are drawn, return to the scroll position this history entry saved. */
+  async _restoreScroll(): Promise<void> {
+    const y = savedScrollY(history.state);
+    if (y === null) return;
+    await this.updateComplete;
+    await this.querySelector<KeyResultsGrid>('key-results-grid')?.updateComplete;
+    scrollTo(0, y);
   }
 
   // ---------------------------------------------------------------------------
@@ -191,6 +267,7 @@ export class PnwmIdentify extends LitElement {
     this._selection = this._questionGroups
       ? pruneHiddenSelections(updated, this._questionGroups)
       : updated;
+    this._writeSelectionToUrl();
     this._dispatchFilterChange();
   }
 
@@ -198,6 +275,7 @@ export class PnwmIdentify extends LitElement {
     this._selection = new Map();
     this._matchedSpecies = [];
     this._matchedCount = 0;
+    this._writeSelectionToUrl();
     this._dispatchFilterChange();
   }
 
@@ -350,6 +428,11 @@ export class PnwmIdentify extends LitElement {
     return html`
       <div class="pnwm-identify-layout">
         <aside class="pnwm-identify-panel">
+          ${this._linkUnmatched.length > 0 ? html`
+            <p class="pnwm-kfp-note" role="status">
+              This link names characters the key doesn't have, so they aren't ticked:
+              ${this._linkUnmatched.join(', ')}.
+            </p>` : ''}
           ${this._hasSelection() ? html`
             <div class="pnwm-kfp-sticky">
               <button type="button" @click=${() => this._clearAll()}>Clear all</button>
