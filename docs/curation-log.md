@@ -73,6 +73,49 @@ what made C-020 possible to reconstruct.
 
 ---
 
+## C-051 · 2026-07-20 · *Oedemasia salicis* is the species we published as *Schizura concinna*
+
+**Source** [#155 comment](https://github.com/pnwinsects/pnwmoths/issues/155#issuecomment-7966073893),
+the curator's own words, quoted there from his email of that date · **Status** Applied
+([PR #160](https://github.com/pnwinsects/pnwmoths/pull/160)) · **Refines** C-011
+
+From his list of Heterocampinae whose old genera still appeared in Browse:
+
+> Oedamasia salicis and O. semirufescens (formerly in Schizura)
+
+He does not name *Schizura concinna*. It is the only *Schizura* of the original catalogue that he can
+mean: it had four, he moved *S. unicornis* and *S. conspecta* to *Coelodasys* in the same list, and
+*S. ipomaeae* stays (C-020). C-011 recorded the same outcome only as a maintainer's restatement.
+
+Why it matters: MPG's lists have an *Oedemasia concinna* too, and give it the checklist number our
+*Schizura concinna* had, so a comparison by name or by number says that our species should be
+*O. concinna*. It should not. MPG's 2023 list notes that *O. salicis* was "formerly treated as a
+subspecies of" *O. concinna*, and calls it the Western Red-humped Caterpillar: the species was split.
+This is the case the curator warned about in C-047, where one of the two species keeps the old number.
+
+**What changed** — nothing now. The forwarding address and the alternative name were added in July
+(`data/species-redirects.csv`, `data/species-synonyms.csv`), and C-047 corrected the number.
+
+---
+
+## C-050 · 2026-07-19 · Photographs named *Acronicta dactylina* show *A. insita*, and only *A. insita* has an account
+
+**Source** [#155 comment](https://github.com/pnwinsects/pnwmoths/issues/155#issuecomment-7966073893),
+the curator's own words, quoted there from his email of that date, answering a question in
+[#107](https://github.com/pnwinsects/pnwmoths/issues/107#issuecomment-5009658528) · **Status** Applied
+
+> all images of "Acronicta dactylina" are actually of Acronicta insita and could be relabeled as such.
+> There is a species account for insita and not for dactylina, which is how we want things.
+
+Why it matters: the alternative name was added from the literature (Schmidt & Anweiler 2020, which
+MPG cites for the synonymy), and the log did not say that the curator had settled it. The photographs
+keep their *dactylina* filenames, which is not a fault: a filename is never evidence of identity (C-009).
+
+**What changed** — nothing now. The five photographs were already filed under `acronicta-insita` in
+`data/images.csv`, and `data/species-synonyms.csv` already gives *Acronicta dactylina* to it.
+
+---
+
 ## C-049 · 2026-12-03 · Fifteen links to MPG are changed to open the page for the species they sit on
 
 **Source** [#471 comment](https://github.com/pnwinsects/pnwmoths/issues/471#issuecomment-7389791630),
@@ -1439,7 +1482,8 @@ that distinction is now a convention here.
 ## C-011 · 2026-07-21 · *Euxoa aurantiaca* omitted, records retained
 
 **Source** [#156 issue body](https://github.com/pnwinsects/pnwmoths/issues/156) — a maintainer's
-restatement, echoed in the `reason` column of `data/unpublished-species.csv` · **Status** Applied
+restatement, echoed in the `reason` column of `data/unpublished-species.csv` · **Status** Applied ·
+**Refined by** C-051 (the *Oedemasia salicis* call)
 
 Not featured on the legacy site and with no completed species account, so it is deny-listed for now
 — *"omitted for now — occurrence records retained."* Recorded as a restatement, in
