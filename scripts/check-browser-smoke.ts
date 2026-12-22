@@ -924,6 +924,10 @@ export const CHECKS: Check[] = [
     name: 'back: a page restored from the back-forward cache returns to where it was',
     async run({ page, origin }) {
       await page.goto(`${origin}/checklist/`, { waitUntil: 'load' });
+      // The filter appears above the list once its two JSON files arrive, which `load` does
+      // not wait for. Appearing after the scroll, it would move the page from the position
+      // read below, and the check would fail though the page was restored correctly.
+      await page.locator('#checklist-state').waitFor({ state: 'visible' });
       await page.evaluate('window.scrollTo(0, 1500)');
       const left = (await page.evaluate('window.scrollY')) as number;
       if (left < 200) fail(`the checklist did not scroll (${left}px), so this check cannot test restoring it.`);
