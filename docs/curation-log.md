@@ -90,8 +90,8 @@ mean: it had four, he moved *S. unicornis* and *S. conspecta* to *Coelodasys* in
 Why it matters: MPG's lists have an *Oedemasia concinna* too, and give it the checklist number our
 *Schizura concinna* had, so a comparison by name or by number says that our species should be
 *O. concinna*. It should not. MPG's 2023 list notes that *O. salicis* was "formerly treated as a
-subspecies of" *O. concinna*; the species was split, and ours is the western one. This is the case the
-curator warned about in C-047, where one of the two species keeps the old number.
+subspecies of" *O. concinna*, and calls it the Western Red-humped Caterpillar: the species was split.
+This is the case the curator warned about in C-047, where one of the two species keeps the old number.
 
 **What changed** — nothing now. The forwarding address and the alternative name were added in July
 (`data/species-redirects.csv`, `data/species-synonyms.csv`), and C-047 corrected the number.
