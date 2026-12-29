@@ -20,6 +20,21 @@ section {
   clear: both;
   margin-top: 1rem;
 }
+/* On a narrow screen a floated illustration left about 84px for the words beside it (#496), so
+   the illustration goes under its definition, and the definition's indent shrinks. The markup
+   keeps the figure first, which the float above needs, so "order" moves it below the text. */
+@media (max-width: 768px) {
+  dd {
+    display: flex;
+    flex-direction: column;
+    margin-left: 1rem;
+  }
+  figure {
+    order: 1;
+    float: none;
+    margin: 0.5rem 0 0;
+  }
+}
 </style>
 
 <nav aria-label="Alphabetic index">
