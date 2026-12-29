@@ -10,6 +10,10 @@
 // aria-activedescendant, Enter opens the highlighted result and Escape closes the list.
 // The results are links with role="option", so a click or middle-click still works.
 //
+// Enter with nothing highlighted, which is what a phone keyboard's search key sends, moves
+// focus from the input to the box around the results. That closes the on-screen keyboard
+// and leaves the results showing, and from there Tab goes through them in order (#494).
+//
 // The Pagefind URL and base URL carry pathPrefix, so base.njk renders them through
 // `| url` into data attributes on #site-search. Vite rewrites script src, not data
 // attributes, so the prefix is applied exactly once.
@@ -34,6 +38,31 @@ function esc(s: string): string {
   return d.innerHTML;
 }
 
+/** The width at and below which theme.css gives the search its own row. Keep the two the same. */
+const NARROW_SCREEN = '(max-width: 768px)';
+
+/** The space left above the search box when the page scrolls it to the top. */
+const TOP_GAP = 8;
+
+/**
+ * How tall the results list may be on a narrow screen. `listTop` is where the list
+ * starts, which is the bottom edge of the search box, measured from the top of the
+ * visible area; `visibleHeight` is the height of that area, which an on-screen keyboard
+ * makes shorter than the window.
+ */
+export function listMaxHeight(listTop: number, visibleHeight: number): number {
+  return Math.max(0, Math.floor(Math.min(visibleHeight, visibleHeight - listTop)));
+}
+
+/**
+ * How far to scroll the page down so the search box sits just below the top of the
+ * visible area. `inputTop` and `visibleTop` are both measured from the top of the layout
+ * window, as getBoundingClientRect() and visualViewport.offsetTop report them.
+ */
+export function scrollToTopOfVisible(inputTop: number, visibleTop: number): number {
+  return inputTop - visibleTop - TOP_GAP;
+}
+
 /**
  * Where the highlight goes when ArrowDown or ArrowUp is pressed. `current` is -1 when
  * nothing is highlighted; the highlight wraps at both ends, as in the APG examples.
@@ -47,7 +76,8 @@ export function nextOptionIndex(current: number, count: number, key: 'ArrowDown'
 /**
  * The listbox's options for a set of results. Each is a link with role="option", so a
  * pointer still follows it, but tabindex="-1" keeps it out of the Tab order: in a
- * combobox the arrow keys move through the options and Tab leaves the widget. The
+ * combobox the arrow keys move through the options and Tab leaves the widget. (Only
+ * while focus is on the results themselves, after Enter, are they in the Tab order.) The
  * option's name is its title and its description the excerpt, so a screen reader reads
  * the title first instead of the whole excerpt as one name.
  *
@@ -93,6 +123,11 @@ export async function initSiteSearch(root: ParentNode = document): Promise<void>
   const options = (): HTMLElement[] => [...listbox.querySelectorAll<HTMLElement>('[role="option"]')];
   let active = -1;
 
+  /** Whether Tab reaches the options: only once focus has left the input for the results. */
+  const setTabbable = (tabbable: boolean) => {
+    for (const el of options()) el.tabIndex = tabbable ? 0 : -1;
+  };
+
   /** Highlight option `index`, or nothing when it is -1. */
   const setActive = (index: number) => {
     const all = options();
@@ -107,9 +142,52 @@ export async function initSiteSearch(root: ParentNode = document): Promise<void>
     }
   };
 
+  // On a phone the results open below the search box, where the on-screen keyboard is.
+  // So on a narrow screen the page scrolls the box to the top of what is visible, and
+  // the list is no taller than what is left below it (#493). The keyboard does not
+  // shrink the window, only window.visualViewport.
+  const narrow = window.matchMedia(NARROW_SCREEN);
+  const viewport = window.visualViewport;
+  const visibleTop = () => viewport?.offsetTop ?? 0;
+  const visibleHeight = () => viewport?.height ?? window.innerHeight;
+
+  const fitList = () => {
+    if (resultsEl.hidden) return;
+    resultsEl.style.maxHeight = narrow.matches
+      ? `${listMaxHeight(resultsEl.getBoundingClientRect().top - visibleTop(), visibleHeight())}px`
+      : '';
+  };
+
+  const bringToTop = () => {
+    if (!narrow.matches) return;
+    // 'instant' because theme.css makes scrolling smooth everywhere.
+    window.scrollBy({ top: scrollToTopOfVisible(input.getBoundingClientRect().top, visibleTop()), behavior: 'instant' });
+  };
+
+  // The height of the visible area in page pixels, which pinch-zooming leaves alone.
+  const unzoomedHeight = () => visibleHeight() * (viewport?.scale ?? 1);
+  let lastHeight = unzoomedHeight();
+
+  // The keyboard finishes opening after the input takes focus, so scroll again when the
+  // visible area changes size. A pinch-zoom also resizes it, and must not move the reader.
+  viewport?.addEventListener('resize', () => {
+    const height = unzoomedHeight();
+    const resized = Math.abs(height - lastHeight) > 2;
+    lastHeight = height;
+    if (resized && !resultsEl.hidden && document.activeElement === input) bringToTop();
+    fitList();
+  });
+  // Scrolling moves the list within the visible area, and so changes the room below it.
+  viewport?.addEventListener('scroll', fitList);
+  window.addEventListener('scroll', fitList, { passive: true });
+  narrow.addEventListener('change', fitList);
+
   /** Show or hide the drop-down. aria-expanded follows the listbox, not the "no results" note. */
   const setOpen = (open: boolean) => {
+    const opening = open && resultsEl.hidden;
     resultsEl.hidden = !open;
+    if (opening) bringToTop();
+    fitList();
     input.setAttribute('aria-expanded', String(open && options().length > 0));
     if (!open) setActive(-1);
   };
@@ -135,8 +213,13 @@ export async function initSiteSearch(root: ParentNode = document): Promise<void>
   // True once the reader closes the list (Escape, Tab, a click elsewhere), until they type
   // or return to the field. A search finishing after that must not reopen it.
   let dismissed = false;
+  // Goes up whenever the reader types, leaves the input or dismisses the results. An Enter
+  // waiting for its search compares it, and gives up if any of those happened meanwhile,
+  // even if the reader has since come back and the page looks as it did.
+  let interruptions = 0;
 
   const close = () => {
+    interruptions++;
     dismissed = true;
     setOpen(false);
   };
@@ -164,7 +247,31 @@ export async function initSiteSearch(root: ParentNode = document): Promise<void>
   };
 
   let debounceTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** The reader has finished typing: take focus off the input and leave the results up. */
+  const finishTyping = async () => {
+    dismissed = false;
+    const pressedAt = interruptions;
+    // Enter can arrive before the results do. Search now, and move once they are in,
+    // because an empty list that is still hidden cannot take focus.
+    if (stale) {
+      clearTimeout(debounceTimer);
+      await doSearch();
+    }
+    // Give up if the reader has moved on, or if the search for this query is not in.
+    if (interruptions !== pressedAt || stale || dismissed || document.activeElement !== input) return;
+    if (!input.value.trim()) {
+      input.blur();
+      return;
+    }
+    setOpen(true);
+    setActive(-1);
+    setTabbable(true);
+    resultsEl.focus({ preventScroll: true });
+  };
+
   input.addEventListener('input', () => {
+    interruptions++;
     latest++; // any search already running is now for an old query
     stale = true;
     dismissed = false;
@@ -174,6 +281,9 @@ export async function initSiteSearch(root: ParentNode = document): Promise<void>
   });
 
   input.addEventListener('keydown', e => {
+    // A key pressed while an input method is composing (Japanese, Chinese, Korean) belongs
+    // to it: Enter there confirms a candidate. 229 covers browsers that do not set isComposing.
+    if (e.isComposing || e.keyCode === 229) return;
     const count = options().length;
     switch (e.key) {
       case 'ArrowDown':
@@ -184,15 +294,17 @@ export async function initSiteSearch(root: ParentNode = document): Promise<void>
         setActive(nextOptionIndex(active, count, e.key));
         return;
       case 'Enter': {
-        const el = options()[active];
-        if (!el || resultsEl.hidden || stale) return;
         e.preventDefault();
-        el.click();
+        const el = options()[active];
+        if (!el || resultsEl.hidden) void finishTyping();
+        else if (!stale) el.click();
         return;
       }
       case 'Escape':
         // Open: close the list and keep the query. Already closed: let the browser
-        // clear the field, as it does for any search input.
+        // clear the field, as it does for any search input. Either way it cancels an Enter
+        // still waiting for its search.
+        interruptions++;
         if (resultsEl.hidden) return;
         e.preventDefault();
         close();
@@ -203,6 +315,21 @@ export async function initSiteSearch(root: ParentNode = document): Promise<void>
     }
   });
 
+  input.addEventListener('blur', () => { interruptions++; });
+
+  // After Enter, focus is on the results, where the input's keys do not reach.
+  resultsEl.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    input.focus(); // which opens the list, so close it afterwards
+    close();
+  });
+
+  // Tabbing on past the last result leaves the search, so close it.
+  container.addEventListener('focusout', e => {
+    if (e.relatedTarget instanceof Node && !container.contains(e.relatedTarget)) close();
+  });
+
   // Close results on click outside
   document.addEventListener('click', e => {
     if (!(e.target instanceof Element) || !e.target.closest('.site-search')) close();
@@ -211,6 +338,7 @@ export async function initSiteSearch(root: ParentNode = document): Promise<void>
   // Reopen on focus if there's a query
   input.addEventListener('focus', () => {
     dismissed = false;
+    setTabbable(false);
     if (input.value.trim() && (listbox.innerHTML || (emptyEl && !emptyEl.hidden))) setOpen(true);
   });
 }
