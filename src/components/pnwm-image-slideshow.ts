@@ -1,4 +1,5 @@
 import { LitElement, html, css, type PropertyDeclarations, type CSSResult, type TemplateResult, type PropertyValues } from 'lit';
+import { viewerPhoto, withViewerPhoto } from './viewer-history.ts';
 
 /**
  * One slide, read from a light-DOM <figure>. A figure that carries `data-tiles-path` is a
@@ -26,6 +27,13 @@ export interface SlideImage {
   collector: string;
   subspecies: string;
 }
+
+/**
+ * How long a reader has to stop stepping before the photograph is written to the history
+ * entry. Safari refuses history writes past about 100 in a short time, and counts them for
+ * the whole page, so a held arrow key must not write one for every step (ADR 0067).
+ */
+export const RECORD_DELAY_MS = 300;
 
 export class PnwmImageSlideshow extends LitElement {
   static properties: PropertyDeclarations = {
@@ -169,6 +177,13 @@ export class PnwmImageSlideshow extends LitElement {
   declare _inertedElements: Element[];
   // Element that had focus when the lightbox opened, so it can be restored on close
   declare _lightboxOpener: HTMLElement | null;
+  // True between asking the browser to go back and the arrival of `popstate`
+  declare _goingBack: boolean;
+  // Pending write of the photograph to the history entry, or null
+  declare _recordTimer: ReturnType<typeof setTimeout> | null;
+  declare _boundWritePhoto: () => void;
+  declare _boundMatchHistory: () => void;
+  declare _boundHandlePageshow: (e: PageTransitionEvent) => void;
   // Bound keydown listener stored as instance field for symmetric add/remove
   declare _boundHandleKeydown: (e: KeyboardEvent) => void;
 
@@ -184,6 +199,11 @@ export class PnwmImageSlideshow extends LitElement {
     this._osdViewer = null;
     this._syncGeneration = 0;
     this._lightboxOpener = null;
+    this._goingBack = false;
+    this._recordTimer = null;
+    this._boundWritePhoto = () => this._writePhoto();
+    this._boundMatchHistory = this._matchHistory.bind(this);
+    this._boundHandlePageshow = (e) => { if (e.persisted) this._matchHistory(); };
     this.highResAvailable = false;
     this.cdnBaseUrl = '';
     this.prefixUrl = '';
@@ -227,17 +247,29 @@ export class PnwmImageSlideshow extends LitElement {
     }
 
     document.addEventListener('keydown', this._boundHandleKeydown);
+    window.addEventListener('popstate', this._boundMatchHistory);
+    window.addEventListener('pageshow', this._boundHandlePageshow);
+    // Leaving the page must not lose a photograph still waiting to be written. (Chromium
+    // drops a write made here during a reload; ADR 0067 says why that is accepted.)
+    window.addEventListener('pagehide', this._boundWritePhoto);
   }
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
     document.removeEventListener('keydown', this._boundHandleKeydown);
+    window.removeEventListener('popstate', this._boundMatchHistory);
+    window.removeEventListener('pageshow', this._boundHandlePageshow);
+    window.removeEventListener('pagehide', this._boundWritePhoto);
+    this._cancelRecord();
     this._resizeObserver?.disconnect();
     this._inertedElements.forEach(el => el.removeAttribute('inert'));
     this._inertedElements = [];
   }
 
   firstUpdated(): void {
+    // A page loaded again (a reload, or a tab the browser had discarded) can be on an
+    // entry that has the viewer open.
+    this._matchHistory();
     const strip = this.shadowRoot?.querySelector('.thumbnail-strip');
     if (!strip) return;
     this._resizeObserver = new ResizeObserver(() => {
@@ -285,13 +317,87 @@ export class PnwmImageSlideshow extends LitElement {
     }
   }
 
-  async _openLightbox(): Promise<void> {
+  // The viewer is open exactly when the current history entry says so (ADR 0067), so
+  // that Back closes it and Forward opens it again. Opening adds an entry, closing goes
+  // back one, and only _matchHistory shows or hides the viewer in answer.
+
+  /** Open the viewer on the photograph in the main slot. */
+  _openLightbox(): void {
+    if (viewerPhoto(history.state, this.slug) === null) {
+      try {
+        history.pushState(withViewerPhoto(history.state, this.slug, this._currentIndex), '');
+      } catch {
+        // The browser refused the entry. Open without one: Back will leave the page, but
+        // the close button and Escape still close the viewer.
+        void this._showLightbox();
+        return;
+      }
+    }
+    this._matchHistory();
+  }
+
+  /** Make the viewer match the current history entry. */
+  _matchHistory(): void {
+    this._goingBack = false;
+    // The entry may have changed, and a write still pending belongs to the one before.
+    this._cancelRecord();
+    const photo = viewerPhoto(history.state, this.slug);
+    if (photo === null || this._images.length === 0) {
+      if (this._lightboxOpen) this._hideLightbox();
+      return;
+    }
+    // The page may have been rebuilt with fewer photographs since the entry was written.
+    const index = Math.min(photo, this._images.length - 1);
+    const moved = index !== this._currentIndex;
+    this._currentIndex = index;
+    if (!this._lightboxOpen) void this._showLightbox();
+    else if (moved) void this._syncViewer();
+  }
+
+  /** Close the viewer, leaving the history as it was before the viewer opened. */
+  _closeLightbox(): void {
+    if (viewerPhoto(history.state, this.slug) === null) {
+      this._hideLightbox();
+      return;
+    }
+    // history.state changes only once the browser has gone back, so a second Escape or
+    // press before then would otherwise go back again, off the species page.
+    if (this._goingBack) return;
+    // Write now, while the viewer's entry is still current, so Forward reopens on this one.
+    this._writePhoto();
+    this._goingBack = true;
+    history.back();
+  }
+
+  /** Record the photograph in the viewer's history entry once the reader stops stepping. */
+  _recordPhoto(): void {
+    if (!this._lightboxOpen) return;
+    this._cancelRecord();
+    this._recordTimer = setTimeout(() => this._writePhoto(), RECORD_DELAY_MS);
+  }
+
+  /** Make the pending write now, if there is one and the current entry is still the viewer's. */
+  _writePhoto(): void {
+    if (this._recordTimer === null) return;
+    this._cancelRecord();
+    if (viewerPhoto(history.state, this.slug) === null) return;
+    try {
+      history.replaceState(withViewerPhoto(history.state, this.slug, this._currentIndex), '');
+    } catch {
+      // The browser refused. The entry keeps the photograph it had.
+    }
+  }
+
+  _cancelRecord(): void {
+    if (this._recordTimer !== null) clearTimeout(this._recordTimer);
+    this._recordTimer = null;
+  }
+
+  async _showLightbox(): Promise<void> {
     this._lightboxOpen = true;
-    // Remember the opener so focus can return to it on close (WCAG 2.4.3).
-    // The trigger lives in this shadow root, so read activeElement through it.
-    this._lightboxOpener =
-      (this.shadowRoot?.activeElement as HTMLElement | null)
-      ?? (document.activeElement as HTMLElement | null);
+    // Focus returns here on close (WCAG 2.4.3). The main photograph is the only control
+    // that opens the viewer; when Forward or a reload opens it, nothing was pressed.
+    this._lightboxOpener = this.shadowRoot?.querySelector<HTMLElement>('.slide-trigger') ?? null;
     // The ancestor walk below cannot inert the host (that would take our own
     // lightbox with it), so the slideshow underneath is inerted separately via
     // `?inert=${this._lightboxOpen}` in render() — otherwise Tab reaches the
@@ -382,7 +488,8 @@ export class PnwmImageSlideshow extends LitElement {
     });
   }
 
-  _closeLightbox(): void {
+  _hideLightbox(): void {
+    this._cancelRecord();
     this._osdViewer?.destroy();
     this._osdViewer = null;
     this._lightboxOpen = false;
@@ -449,12 +556,14 @@ export class PnwmImageSlideshow extends LitElement {
     if (this._images.length === 0) return;
     this._currentIndex = (this._currentIndex - 1 + this._images.length) % this._images.length;
     void this._syncViewer();
+    this._recordPhoto();
   }
 
   _nextImage(): void {
     if (this._images.length === 0) return;
     this._currentIndex = (this._currentIndex + 1) % this._images.length;
     void this._syncViewer();
+    this._recordPhoto();
   }
 
   /** "Specimen A · Dorsal" for a slide that names its specimen and view, else ''. */
