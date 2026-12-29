@@ -27,6 +27,8 @@ class PnwmOccurrenceMap extends LitElement {
   declare _map: L.Map | null;
   declare _markerGroup: L.FeatureGroup | null;
   declare _recordsControl: L.Control | null;
+  /** Ends the listeners added to the map's container, which outlives the map. */
+  declare _touchListeners: AbortController | null;
 
   constructor() {
     super();
@@ -39,6 +41,7 @@ class PnwmOccurrenceMap extends LitElement {
     this._map = null;
     this._markerGroup = null;
     this._recordsControl = null;
+    this._touchListeners = null;
   }
 
   /** Use light DOM so Leaflet can interact with the container directly */
@@ -187,9 +190,14 @@ class PnwmOccurrenceMap extends LitElement {
       if (e.pointerType === 'mouse') map.dragging.enable();
       else map.dragging.disable();
     };
-    container.addEventListener('pointerover', chooseDragging, { capture: true });
-    container.addEventListener('pointerdown', chooseDragging, { capture: true });
-    showTwoFingerHint(container, { message: 'Use two fingers to move the map', cover: () => container });
+    // The container is still there if the component is taken out of the page and put back,
+    // and gets a new map. A listener left from the old one would go on switching the old
+    // map's dragging on, and its handler would take the mouse from the new map.
+    this._touchListeners = new AbortController();
+    const { signal } = this._touchListeners;
+    container.addEventListener('pointerover', chooseDragging, { capture: true, signal });
+    container.addEventListener('pointerdown', chooseDragging, { capture: true, signal });
+    showTwoFingerHint(container, { message: 'Use two fingers to move the map', cover: () => container, signal });
   }
 
   /** A button under the zoom buttons that shows all the plotted records again. */
@@ -222,6 +230,7 @@ class PnwmOccurrenceMap extends LitElement {
   }
 
   disconnectedCallback(): void {
+    this._touchListeners?.abort();
     if (this._map) {
       this._map.remove();
       this._map = null;

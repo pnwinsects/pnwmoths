@@ -97,12 +97,24 @@ class PnwmPlateViewer extends LitElement {
     // mode lets those scroll the page.
     viewerEl.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
     viewer.addHandler('canvas-scroll', (event) => {
-      // The same zoom OpenSeadragon applies for a wheel event when not cooperative.
+      // What OpenSeadragon's own handler does with a wheel event when not cooperative.
+      // Its throttle and its preventDefault still run, around this handler.
       event.preventDefaultAction = true;
-      // A setting the viewer holds but its type declarations leave out.
-      const { zoomPerScroll } = viewer as import('openseadragon').Viewer & { zoomPerScroll: number };
+      // Settings the viewer holds but its type declarations leave out.
+      const { zoomPerScroll, gestureSettingsMouse } = viewer as import('openseadragon').Viewer & {
+        zoomPerScroll: number;
+        gestureSettingsMouse: import('openseadragon').GestureSettings;
+      };
       const { viewport } = viewer;
-      viewport.zoomBy(Math.pow(zoomPerScroll, event.scroll), viewport.pointFromPixel(event.position, true));
+      if (!viewport) return;
+      // A plate flipped with the F key is drawn mirrored, so the cursor's place is too.
+      if (viewport.getFlip()) event.position.x = viewport.getContainerSize().x - event.position.x;
+      if (!gestureSettingsMouse.scrollToZoom) return;
+      viewport.zoomBy(
+        Math.pow(zoomPerScroll, event.scroll),
+        // With no point given, it zooms about the centre.
+        gestureSettingsMouse.zoomToRefPoint ? viewport.pointFromPixel(event.position, true) : undefined,
+      );
       viewport.applyConstraints();
     });
   }

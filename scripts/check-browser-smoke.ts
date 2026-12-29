@@ -1174,6 +1174,48 @@ async function onPhone(page: Page, origin: string, body: (phone: Page) => Promis
   if (errors.length > 0) fail(`the page threw: ${errors[0]!.message.split('\n')[0]}`);
 }
 
+/**
+ * A reader can flip a plate left to right with the F key. The wheel must still zoom about
+ * the point under the cursor, not about its mirror image.
+ */
+async function checkFlippedWheelZoom(page: Page, surface: Locator): Promise<void> {
+  await page.evaluate(`(() => {
+    const viewer = document.querySelector('pnwm-plate-viewer')._viewer;
+    viewer.viewport.zoomTo(viewer.viewport.getHomeZoom() * 3, null, true);
+    viewer.viewport.applyConstraints(true);
+    viewer.canvas.focus();
+  })()`);
+  await page.keyboard.press('f');
+  if (!(await page.evaluate(`document.querySelector('pnwm-plate-viewer')._viewer.viewport.getFlip()`))) {
+    fail('pressing F did not flip the plate.');
+  }
+  await centreOnScreen(page, surface);
+  const box = (await surface.boundingBox())!;
+  // A quarter of the way across, so the point and its mirror image are far apart.
+  const offset = { x: Math.round(box.width / 4), y: Math.round(box.height / 2) };
+  // The point of the plate shown there. A flipped viewport draws its own pixels mirrored.
+  const under = `(() => {
+    const { viewport } = document.querySelector('pnwm-plate-viewer')._viewer;
+    const pixel = viewport.getContainerSize();
+    pixel.x -= ${offset.x};
+    pixel.y = ${offset.y};
+    const point = viewport.pointFromPixel(pixel, true);
+    return { x: point.x, y: point.y, zoom: viewport.getZoom(true) };
+  })()`;
+  const before = await settledView(page, under);
+  await page.mouse.move(box.x + offset.x, box.y + offset.y);
+  await page.mouse.wheel(0, -120);
+  const after = await settledView(page, under);
+  if (after.zoom <= before.zoom) fail('the wheel did not zoom the flipped plate.');
+  // In viewport units, where the plate is 1 wide.
+  if (Math.hypot(after.x - before.x, after.y - before.y) > 0.005) {
+    fail(
+      `zooming the flipped plate with the wheel moved the point under the cursor from ` +
+        `${before.x.toFixed(3)}, ${before.y.toFixed(3)} to ${after.x.toFixed(3)}, ${after.y.toFixed(3)}.`,
+    );
+  }
+}
+
 const TOUCH_CHECKS: Check[] = [
   {
     name: 'touch: one finger scrolls past the occurrence map, two move it, and a control brings the records back',
@@ -1216,6 +1258,30 @@ const TOUCH_CHECKS: Check[] = [
         await map.locator('path.leaflet-interactive').last().tap({ force: true });
         await phone.locator('.leaflet-popup').waitFor({ state: 'visible' });
         if (await hintIsShown(map)) fail('tapping a record marker showed the hint.');
+
+        // Take the component out of the page and put it back, then redraw, which builds a
+        // new map in the same element. Nothing left over from the first map may still act.
+        await phone.evaluate(`(() => {
+          const element = document.querySelector('pnwm-occurrence-map');
+          const { parentNode, nextSibling } = element;
+          element.remove();
+          parentNode.insertBefore(element, nextSibling);
+          element._renderMap();
+        })()`);
+        const at = await centreOnScreen(phone, map);
+        const rebuilt = await settledView(phone, MAP_VIEW);
+        const cdp = await phone.context().newCDPSession(phone);
+        await touch(phone, cdp, [{ from: at, to: { x: at.x, y: at.y - 200 } }]);
+        const hints = await hintIn(map).count();
+        if (hints !== 1) fail(`the rebuilt map has ${hints} hints over it, not one.`);
+        await centreOnScreen(phone, map);
+        await phone.mouse.move(at.x, at.y);
+        await phone.mouse.down();
+        await phone.mouse.move(at.x - 60, at.y - 60, { steps: 8 });
+        await phone.mouse.up();
+        if (sameView(await settledView(phone, MAP_VIEW), rebuilt)) {
+          fail('after the map was rebuilt and then touched, a mouse drag no longer moves it.');
+        }
       });
     },
   },
@@ -1238,7 +1304,9 @@ const TOUCH_CHECKS: Check[] = [
           viewport.zoomTo(viewport.getHomeZoom() * 3, null, true);
           viewport.applyConstraints(true);
         })()`);
-        await checkGestures(phone, phone.locator('pnwm-plate-viewer #viewer'), PLATE_VIEW, 'plate');
+        const surface = phone.locator('pnwm-plate-viewer #viewer');
+        await checkGestures(phone, surface, PLATE_VIEW, 'plate');
+        await checkFlippedWheelZoom(phone, surface);
       });
     },
   },

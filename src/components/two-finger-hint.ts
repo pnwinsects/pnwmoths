@@ -54,6 +54,8 @@ export interface TwoFingerHintOptions {
   cover: () => HTMLElement;
   /** False while one finger moves the surface itself, so there is nothing to explain. */
   active?: () => boolean;
+  /** Aborting it removes the hint and its listeners, for a surface that outlives its use. */
+  signal?: AbortSignal;
 }
 
 function createHint(message: string): HTMLDivElement {
@@ -77,6 +79,7 @@ function createHint(message: string): HTMLDivElement {
 
 /** Show the hint over `surface` whenever one finger is dragged on it. */
 export function showTwoFingerHint(surface: HTMLElement, options: TwoFingerHintOptions): void {
+  const { signal } = options;
   const drag = oneFingerDrag();
   let hint: HTMLDivElement | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -104,8 +107,12 @@ export function showTwoFingerHint(surface: HTMLElement, options: TwoFingerHintOp
   surface.addEventListener('touchstart', (e) => {
     drag.start(e.touches);
     if (e.touches.length > 1) hide();
-  }, { passive: true });
+  }, { passive: true, signal });
   surface.addEventListener('touchmove', (e) => {
     if (drag.move(e.touches) && (options.active?.() ?? true)) show();
-  }, { passive: true });
+  }, { passive: true, signal });
+  signal?.addEventListener('abort', () => {
+    clearTimeout(timer);
+    hint?.remove();
+  });
 }
