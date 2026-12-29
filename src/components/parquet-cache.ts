@@ -103,10 +103,9 @@ export function filterRecords(
   return records.filter(r => {
     if (filters.state && filters.state !== 'all' && r.state !== filters.state) return false;
     if (filters.recordType && filters.recordType !== 'all' && r.record_type !== filters.recordType) return false;
-    // Null-coercion is intentional: null year/elevation coerce to 0 in numeric comparisons
-    // (matching the .js behavior and its tests). TypeScript requires an explicit cast here.
-    if (filters.yearMin != null && (r.year as number) < filters.yearMin) return false;
-    if (filters.yearMax != null && (r.year as number) > filters.yearMax) return false;
+    // A year or elevation limit hides the records that have no value to compare with it.
+    if (filters.yearMin != null && (r.year == null || r.year < filters.yearMin)) return false;
+    if (filters.yearMax != null && (r.year == null || r.year > filters.yearMax)) return false;
     if (filters.county && filters.county !== 'all') {
       const sep = filters.county.indexOf(':');
       if (sep === -1) {
@@ -118,8 +117,8 @@ export function filterRecords(
       }
     }
     if (filters.collection && filters.collection !== 'all' && r.collection !== filters.collection) return false;
-    if (filters.elevationMin != null && (r.elevation_ft as number) < filters.elevationMin) return false;
-    if (filters.elevationMax != null && (r.elevation_ft as number) > filters.elevationMax) return false;
+    if (filters.elevationMin != null && (r.elevation_ft == null || r.elevation_ft < filters.elevationMin)) return false;
+    if (filters.elevationMax != null && (r.elevation_ft == null || r.elevation_ft > filters.elevationMax)) return false;
     return true;
   });
 }

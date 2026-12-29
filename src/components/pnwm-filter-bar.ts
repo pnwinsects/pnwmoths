@@ -4,6 +4,20 @@ import type { OccurrenceRecord, FilterChangeDetail } from '../types/index.ts';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
+// The ends of the year and elevation sliders.
+const YEAR_SLIDER_MIN = 1900;
+const ELEVATION_SLIDER_MIN = 0;
+const ELEVATION_SLIDER_MAX = 15000;
+
+/**
+ * The limit a slider handle sets: none while the handle is at its end of the slider.
+ * The widest setting therefore also shows the records that lie beyond the ends, and
+ * the records with no year or no elevation.
+ */
+function sliderLimit(value: number, end: number): number | undefined {
+  return value === end ? undefined : value;
+}
+
 export interface CountyOption {
   value: string;
   label: string;
@@ -160,14 +174,14 @@ class PnwmFilterBar extends LitElement {
     this.slug = '';
     this._state = 'all';
     this._recordType = 'all';
-    this._yearMin = 1900;
+    this._yearMin = YEAR_SLIDER_MIN;
     this._yearMax = CURRENT_YEAR;
     this._states = [];
     this._recordTypes = [];
     this._county = 'all';
     this._collection = 'all';
-    this._elevationMin = 0;
-    this._elevationMax = 15000;
+    this._elevationMin = ELEVATION_SLIDER_MIN;
+    this._elevationMax = ELEVATION_SLIDER_MAX;
     this._counties = [];
     this._collections = [];
   }
@@ -202,12 +216,12 @@ class PnwmFilterBar extends LitElement {
       detail: {
         state: this._state,
         recordType: this._recordType,
-        yearMin: this._yearMin,
-        yearMax: this._yearMax,
+        yearMin: sliderLimit(this._yearMin, YEAR_SLIDER_MIN),
+        yearMax: sliderLimit(this._yearMax, CURRENT_YEAR),
         county: this._county,
         collection: this._collection,
-        elevationMin: this._elevationMin,
-        elevationMax: this._elevationMax,
+        elevationMin: sliderLimit(this._elevationMin, ELEVATION_SLIDER_MIN),
+        elevationMax: sliderLimit(this._elevationMax, ELEVATION_SLIDER_MAX),
       },
     }));
   }
@@ -260,12 +274,12 @@ class PnwmFilterBar extends LitElement {
     e.preventDefault();
     this._state = 'all';
     this._recordType = 'all';
-    this._yearMin = 1900;
+    this._yearMin = YEAR_SLIDER_MIN;
     this._yearMax = CURRENT_YEAR;
     this._county = 'all';
     this._collection = 'all';
-    this._elevationMin = 0;
-    this._elevationMax = 15000;
+    this._elevationMin = ELEVATION_SLIDER_MIN;
+    this._elevationMax = ELEVATION_SLIDER_MAX;
     this._dispatchFilterChange();
   }
 
@@ -329,7 +343,7 @@ class PnwmFilterBar extends LitElement {
             <input
               type="range"
               id="filter-year-min-${this.slug}"
-              min="1900"
+              min=${YEAR_SLIDER_MIN}
               max=${CURRENT_YEAR}
               step="1"
               .value=${String(this._yearMin)}
@@ -339,7 +353,7 @@ class PnwmFilterBar extends LitElement {
             <input
               type="range"
               id="filter-year-max-${this.slug}"
-              min="1900"
+              min=${YEAR_SLIDER_MIN}
               max=${CURRENT_YEAR}
               step="1"
               .value=${String(this._yearMax)}
@@ -355,8 +369,8 @@ class PnwmFilterBar extends LitElement {
             <input
               type="range"
               id="filter-elevation-min-${this.slug}"
-              min="0"
-              max="15000"
+              min=${ELEVATION_SLIDER_MIN}
+              max=${ELEVATION_SLIDER_MAX}
               step="100"
               .value=${String(this._elevationMin)}
               @input=${this._onElevationMinChange}
@@ -365,8 +379,8 @@ class PnwmFilterBar extends LitElement {
             <input
               type="range"
               id="filter-elevation-max-${this.slug}"
-              min="0"
-              max="15000"
+              min=${ELEVATION_SLIDER_MIN}
+              max=${ELEVATION_SLIDER_MAX}
               step="100"
               .value=${String(this._elevationMax)}
               @input=${this._onElevationMaxChange}

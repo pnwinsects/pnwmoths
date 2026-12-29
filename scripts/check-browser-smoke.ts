@@ -40,6 +40,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { AddressInfo } from 'node:net';
+import { parquetReadObjects } from 'hyparquet';
 import { chromium, type Browser, type BrowserContextOptions, type CDPSession, type Locator, type Page } from 'playwright-core';
 
 const SITE_DIR = resolve(process.env['SITE_DIR'] ?? '_site');
@@ -167,6 +168,29 @@ export function pickSpeciesSlug(siteDir: string): string {
     }
   }
   if (!best) throw new Error(`no species/*/records.parquet found under ${siteDir}`);
+  return best.slug;
+}
+
+/**
+ * The species with the most occurrence records that the map plots and that have no year,
+ * for the check that clearing the filters brings them back. Derived from the build for the
+ * same reason as `pickSpeciesSlug`.
+ */
+export async function pickUndatedSpeciesSlug(siteDir: string): Promise<string> {
+  const speciesDir = join(siteDir, 'species');
+  let best: { slug: string; undated: number } | null = null;
+  // Sorted, so that ties break alphabetically and the choice is stable across machines.
+  for (const slug of readdirSync(speciesDir).sort()) {
+    const parquet = join(speciesDir, slug, 'records.parquet');
+    if (!existsSync(parquet)) continue;
+    const records = await parquetReadObjects({
+      file: new Uint8Array(readFileSync(parquet)).buffer,
+      columns: ['year', 'latitude', 'longitude'],
+    });
+    const undated = records.filter((r) => r['year'] == null && r['latitude'] != null && r['longitude'] != null).length;
+    if (undated > (best?.undated ?? 0)) best = { slug, undated };
+  }
+  if (!best) throw new Error(`no species under ${siteDir} has a plotted record with no year`);
   return best.slug;
 }
 
@@ -576,7 +600,8 @@ export const CHECKS: Check[] = [
       await markers.first().waitFor({ state: 'attached' });
       if ((await message.count()) !== 0) fail('the map opened saying that no records match.');
 
-      // No record lies this high, and a record with no elevation counts as 0 ft.
+      // No record of this species lies this high, and narrowing the range hides the
+      // records with no elevation.
       const filters = page.locator('pnwm-filter-bar');
       await filters.getByLabel('Minimum elevation in feet').fill('15000');
       try {
@@ -602,6 +627,50 @@ export const CHECKS: Check[] = [
         fail(`after clearing the filters the label claims ${plotted} records, but Leaflet drew ${await markers.count()}.`);
       }
       if ((await button.count()) !== 1) fail('the records came back without the "Return to all records" button.');
+    },
+  },
+  {
+    // The page opens with no filter applied. Sliders left at their ends must apply none
+    // either, or the records with no year are gone after the first change (#505).
+    name: 'species factsheet: "Clear filters" brings back the records with no year',
+    async run({ page, origin }) {
+      const slug = await pickUndatedSpeciesSlug(SITE_DIR);
+      await page.goto(`${origin}/species/${slug}/`, { waitUntil: 'domcontentloaded' });
+
+      const map = page.locator('pnwm-occurrence-map [role="region"]');
+      await map.locator('path.leaflet-interactive').first().waitFor({ state: 'attached' });
+      const plottedCount = async (): Promise<number> => {
+        const label = (await map.getAttribute('aria-label')) ?? '';
+        const count = parsePlottedCount(label);
+        if (count === null) fail(`occurrence map aria-label is not of the expected shape: ${JSON.stringify(label)}`);
+        return count;
+      };
+      /** Do something to the filters, and wait for the map's label to change. */
+      const relabel = async (change: () => Promise<void>, description: string): Promise<number> => {
+        const before = (await map.getAttribute('aria-label')) ?? '';
+        await change();
+        try {
+          await page
+            .locator(`pnwm-occurrence-map [role="region"]:not([aria-label=${JSON.stringify(before)}])`)
+            .waitFor({ state: 'attached' });
+        } catch {
+          fail(`${description} did not change how many records the map says it plots for ${slug}.`);
+        }
+        return plottedCount();
+      };
+
+      const opened = await plottedCount();
+      const filters = page.locator('pnwm-filter-bar');
+      const minimum = filters.getByLabel('Minimum year');
+      const thisYear = (await minimum.getAttribute('max')) ?? '';
+      await relabel(() => minimum.fill(thisYear), 'raising the minimum year to this year');
+      const cleared = await relabel(
+        () => filters.getByRole('button', { name: 'Clear filters' }).click(),
+        '"Clear filters"',
+      );
+      if (cleared !== opened) {
+        fail(`${slug} opened with ${opened} records plotted, but shows ${cleared} after "Clear filters".`);
+      }
     },
   },
   {
