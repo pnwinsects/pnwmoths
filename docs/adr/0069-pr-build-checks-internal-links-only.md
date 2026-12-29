@@ -83,8 +83,9 @@ too.
 
 ## Alternatives considered
 
-- **Check, in the pull request, only the outside addresses the pull request adds**, as is done for
-  new CDN image addresses. Rejected: the correct Utah State University address added in
+- **Check, in the pull request, only the outside addresses the pull request adds**, as the build
+  is meant to do for new CDN image addresses (that step currently skips every address:
+  [#506](https://github.com/pnwinsects/pnwmoths/issues/506)). Rejected: the correct Utah State University address added in
   [#504](https://github.com/pnwinsects/pnwmoths/pull/504) timed out from GitHub's runners in two
   pull request builds the same day, so this rule would have failed the very pull request that fixed
   the link.
