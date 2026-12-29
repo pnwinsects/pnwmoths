@@ -1,4 +1,5 @@
 import { LitElement, html, css, type PropertyDeclarations, type CSSResult, type TemplateResult, type PropertyValues } from 'lit';
+import { viewerPhoto, withViewerPhoto } from './viewer-history.ts';
 
 /**
  * One slide, read from a light-DOM <figure>. A figure that carries `data-tiles-path` is a
@@ -169,6 +170,10 @@ export class PnwmImageSlideshow extends LitElement {
   declare _inertedElements: Element[];
   // Element that had focus when the lightbox opened, so it can be restored on close
   declare _lightboxOpener: HTMLElement | null;
+  // True between asking the browser to go back and the arrival of `popstate`
+  declare _goingBack: boolean;
+  declare _boundMatchHistory: () => void;
+  declare _boundHandlePageshow: (e: PageTransitionEvent) => void;
   // Bound keydown listener stored as instance field for symmetric add/remove
   declare _boundHandleKeydown: (e: KeyboardEvent) => void;
 
@@ -184,6 +189,9 @@ export class PnwmImageSlideshow extends LitElement {
     this._osdViewer = null;
     this._syncGeneration = 0;
     this._lightboxOpener = null;
+    this._goingBack = false;
+    this._boundMatchHistory = this._matchHistory.bind(this);
+    this._boundHandlePageshow = (e) => { if (e.persisted) this._matchHistory(); };
     this.highResAvailable = false;
     this.cdnBaseUrl = '';
     this.prefixUrl = '';
@@ -227,17 +235,24 @@ export class PnwmImageSlideshow extends LitElement {
     }
 
     document.addEventListener('keydown', this._boundHandleKeydown);
+    window.addEventListener('popstate', this._boundMatchHistory);
+    window.addEventListener('pageshow', this._boundHandlePageshow);
   }
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
     document.removeEventListener('keydown', this._boundHandleKeydown);
+    window.removeEventListener('popstate', this._boundMatchHistory);
+    window.removeEventListener('pageshow', this._boundHandlePageshow);
     this._resizeObserver?.disconnect();
     this._inertedElements.forEach(el => el.removeAttribute('inert'));
     this._inertedElements = [];
   }
 
   firstUpdated(): void {
+    // A page loaded again (a reload, or a tab the browser had discarded) can be on an
+    // entry that has the viewer open.
+    this._matchHistory();
     const strip = this.shadowRoot?.querySelector('.thumbnail-strip');
     if (!strip) return;
     this._resizeObserver = new ResizeObserver(() => {
@@ -270,13 +285,58 @@ export class PnwmImageSlideshow extends LitElement {
     }
   }
 
-  async _openLightbox(): Promise<void> {
+  // The viewer is open exactly when the current history entry says so (ADR 0067), so
+  // that Back closes it and Forward opens it again. Opening adds an entry, closing goes
+  // back one, and only _matchHistory shows or hides the viewer in answer.
+
+  /** Open the viewer on the photograph in the main slot. */
+  _openLightbox(): void {
+    if (viewerPhoto(history.state, this.slug) === null) {
+      history.pushState(withViewerPhoto(history.state, this.slug, this._currentIndex), '');
+    }
+    this._matchHistory();
+  }
+
+  /** Make the viewer match the current history entry. */
+  _matchHistory(): void {
+    this._goingBack = false;
+    const photo = viewerPhoto(history.state, this.slug);
+    if (photo === null || this._images.length === 0) {
+      if (this._lightboxOpen) this._hideLightbox();
+      return;
+    }
+    // The page may have been rebuilt with fewer photographs since the entry was written.
+    const index = Math.min(photo, this._images.length - 1);
+    const moved = index !== this._currentIndex;
+    this._currentIndex = index;
+    if (!this._lightboxOpen) void this._showLightbox();
+    else if (moved) void this._syncViewer();
+  }
+
+  /** Close the viewer, leaving the history as it was before the viewer opened. */
+  _closeLightbox(): void {
+    if (viewerPhoto(history.state, this.slug) === null) {
+      this._hideLightbox();
+      return;
+    }
+    // history.state changes only once the browser has gone back, so a second Escape or
+    // press before then would otherwise go back again, off the species page.
+    if (this._goingBack) return;
+    this._goingBack = true;
+    history.back();
+  }
+
+  /** Record the photograph now showing in the open viewer's history entry. */
+  _recordPhoto(): void {
+    if (!this._lightboxOpen || viewerPhoto(history.state, this.slug) === null) return;
+    history.replaceState(withViewerPhoto(history.state, this.slug, this._currentIndex), '');
+  }
+
+  async _showLightbox(): Promise<void> {
     this._lightboxOpen = true;
-    // Remember the opener so focus can return to it on close (WCAG 2.4.3).
-    // The trigger lives in this shadow root, so read activeElement through it.
-    this._lightboxOpener =
-      (this.shadowRoot?.activeElement as HTMLElement | null)
-      ?? (document.activeElement as HTMLElement | null);
+    // Focus returns here on close (WCAG 2.4.3). The main photograph is the only control
+    // that opens the viewer; when Forward or a reload opens it, nothing was pressed.
+    this._lightboxOpener = this.shadowRoot?.querySelector<HTMLElement>('.slide-trigger') ?? null;
     // The ancestor walk below cannot inert the host (that would take our own
     // lightbox with it), so the slideshow underneath is inerted separately via
     // `?inert=${this._lightboxOpen}` in render() — otherwise Tab reaches the
@@ -367,7 +427,7 @@ export class PnwmImageSlideshow extends LitElement {
     });
   }
 
-  _closeLightbox(): void {
+  _hideLightbox(): void {
     this._osdViewer?.destroy();
     this._osdViewer = null;
     this._lightboxOpen = false;
@@ -434,12 +494,14 @@ export class PnwmImageSlideshow extends LitElement {
     if (this._images.length === 0) return;
     this._currentIndex = (this._currentIndex - 1 + this._images.length) % this._images.length;
     void this._syncViewer();
+    this._recordPhoto();
   }
 
   _nextImage(): void {
     if (this._images.length === 0) return;
     this._currentIndex = (this._currentIndex + 1) % this._images.length;
     void this._syncViewer();
+    this._recordPhoto();
   }
 
   /** "Specimen A · Dorsal" for a slide that names its specimen and view, else ''. */

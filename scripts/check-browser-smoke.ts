@@ -952,6 +952,101 @@ export const CHECKS: Check[] = [
     },
   },
   {
+    // The viewer covers a phone's screen, where Back is how a reader closes such a thing
+    // (#495). So opening it adds a history entry, and the viewer is open exactly when the
+    // current entry says so. Also the first half of #318: the viewer opens at all, its
+    // close button takes focus and the slideshow behind it goes inert. Images are blocked
+    // here, so nothing below depends on a photograph or a tile arriving.
+    name: 'photo viewer: opens, and Back closes it without leaving the species page',
+    async run({ page, origin, slug }) {
+      const previous = `${origin}/browse/`;
+      const species = `${origin}/species/${slug}/`;
+      await page.goto(previous, { waitUntil: 'load' });
+      await page.goto(species, { waitUntil: 'load' });
+
+      const slideshow = page.locator('pnwm-image-slideshow');
+      const viewer = slideshow.locator('.lightbox');
+      const trigger = slideshow.locator('.slide-trigger');
+      const shown = slideshow.locator('.slide-trigger img');
+      const expectViewer = async (open: boolean, when: string): Promise<void> => {
+        try {
+          await viewer.waitFor({ state: open ? 'visible' : 'detached', timeout: 3000 });
+        } catch {
+          fail(`${when}, the photo viewer is ${open ? 'not open' : 'still open'} (the page is ${page.url()}).`);
+        }
+        if (page.url() !== species) fail(`${when}, the page is ${page.url()}, not ${species}.`);
+      };
+      const expectFocus = async (selector: string, when: string): Promise<void> => {
+        try {
+          await page.waitForFunction(
+            `document.querySelector('pnwm-image-slideshow').shadowRoot.activeElement?.matches('${selector}')`,
+            undefined,
+            { timeout: 3000 },
+          );
+        } catch {
+          fail(`${when}, focus is not on ${selector}.`);
+        }
+      };
+      const inert = async (): Promise<boolean> =>
+        (await slideshow.locator('.slideshow').getAttribute('inert')) !== null;
+
+      try {
+        await trigger.click();
+      } catch {
+        fail(`${slug} has no main photograph to click, so this check cannot open the viewer.`);
+      }
+      await expectViewer(true, 'after clicking the main photograph');
+      await expectFocus('.lightbox-close', 'with the viewer open');
+      if (!(await inert())) fail(`the slideshow behind the open viewer is not inert.`);
+
+      // Stepping through photographs must not add entries: one Back still closes.
+      const first = await shown.getAttribute('src');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowRight');
+      const stepped = await shown.getAttribute('src');
+
+      await page.goBack();
+      await expectViewer(false, 'after Back');
+      await expectFocus('.slide-trigger', 'after Back closed the viewer');
+      if (await inert()) fail(`the slideshow is still inert after Back closed the viewer.`);
+
+      await page.goForward();
+      await expectViewer(true, 'after Forward');
+      if ((await shown.getAttribute('src')) !== stepped) {
+        fail(`Forward opened the viewer on a different photograph from the one it closed on (first was ${first}).`);
+      }
+
+      // A page loaded again while its entry says the viewer is open opens it again.
+      await page.reload({ waitUntil: 'load' });
+      await expectViewer(true, 'after reloading with the viewer open');
+      if ((await shown.getAttribute('src')) !== stepped) fail(`the reloaded viewer shows a different photograph.`);
+
+      await slideshow.locator('.lightbox-close').click();
+      await expectViewer(false, 'after the close button');
+      await expectFocus('.slide-trigger', 'after the close button');
+
+      // Escape twice before the browser has finished going back must go back only once.
+      await trigger.click();
+      await expectViewer(true, 'after opening the viewer a second time');
+      await page.evaluate(`(() => {
+        const escape = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        escape();
+        escape();
+      })()`);
+      await expectViewer(false, 'after Escape pressed twice');
+      // Give a second, mistaken traversal time to land.
+      await page.waitForTimeout(500);
+      if (page.url() !== species) fail(`Escape pressed twice left the species page for ${page.url()}.`);
+
+      // Closing left no entry behind: one Back leaves the page.
+      await page.goBack();
+      if (page.url() !== previous) {
+        fail(`after closing the viewer, one Back went to ${page.url()}, not ${previous}.`);
+      }
+    },
+  },
+  {
     // WCAG 1.4.10 (Reflow): at 320 CSS pixels, the width of a phone and of a desktop browser at
     // 400% zoom, a page must not scroll sideways. Every page did, by 8px, because of a Pico margin
     // on the header nav, and Browse reached 474px once a state was chosen (#206). Neither shows
