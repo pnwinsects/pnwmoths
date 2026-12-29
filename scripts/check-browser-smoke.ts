@@ -1006,6 +1006,10 @@ export const CHECKS: Check[] = [
       await page.keyboard.press('ArrowRight');
       const stepped = await shown.getAttribute('src');
 
+      // Long enough for the viewer to record the photograph, which it does once the
+      // reader stops stepping (RECORD_DELAY_MS in the slideshow).
+      await page.waitForTimeout(600);
+
       await page.goBack();
       await expectViewer(false, 'after Back');
       await expectFocus('.slide-trigger', 'after Back closed the viewer');
@@ -1021,6 +1025,16 @@ export const CHECKS: Check[] = [
       await page.reload({ waitUntil: 'load' });
       await expectViewer(true, 'after reloading with the viewer open');
       if ((await shown.getAttribute('src')) !== stepped) fail(`the reloaded viewer shows a different photograph.`);
+
+      // Leaving the page straight after a step, before the delay is over, keeps that step.
+      await page.keyboard.press('ArrowRight');
+      const lastStep = await shown.getAttribute('src');
+      await page.goto(previous, { waitUntil: 'load' });
+      await page.goBack({ waitUntil: 'load' });
+      await expectViewer(true, 'after leaving straight after a step and coming back');
+      if ((await shown.getAttribute('src')) !== lastStep) {
+        fail(`leaving the page straight after a step lost that step.`);
+      }
 
       await slideshow.locator('.lightbox-close').click();
       await expectViewer(false, 'after the close button');

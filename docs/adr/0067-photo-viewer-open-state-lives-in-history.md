@@ -25,7 +25,9 @@ showing. The URL does not change.
   closing to `popstate`. They go back only once, however many times they are used before the
   browser gets there.
 - **Stepping to another photograph replaces the entry's state,** so one Back closes the viewer
-  however many photographs the reader looked at.
+  however many photographs the reader looked at. The write waits until the reader has stopped
+  stepping for 300 ms, and each step restarts the wait. It is made at once before the close
+  button or Escape goes back, and when the reader leaves the page (`pagehide`). It is dropped if the current entry is no longer the viewer's.
 - **A page loaded again on an entry that has the viewer open** (a reload, or a tab the browser
   had discarded) opens it at that photograph. The entry below is still there, so Back and the
   close button behave as before.
@@ -33,7 +35,7 @@ showing. The URL does not change.
 The reading and writing of the key is in
 [`viewer-history.ts`](../../src/components/viewer-history.ts).
 `npm run smoke:browser` opens the viewer, steps through photographs, goes Back and Forward,
-reloads, closes it with the button and with Escape pressed twice, and requires that one Back
+reloads, leaves the page straight after a step and comes back, closes the viewer with the button and with Escape pressed twice, and requires that one Back
 then leaves the species page.
 
 ## Alternatives considered
@@ -55,6 +57,14 @@ then leaves the species page.
 - After the viewer is closed, the browser's Forward opens it again.
 - A species page has one slideshow today. The slug in the key keeps two apart if a page ever
   shows the slideshows of two species.
-- Safari refuses more than about 100 history changes in a few seconds. A reader holding down an
-  arrow key could reach that; the viewer would still step, and only the recorded photograph would
-  be left behind.
+- WebKit refuses history writes past about 100 in a short time, throwing a `SecurityError`, and
+  counts `pushState` and `replaceState` together. Waiting before the write keeps a held arrow key
+  from reaching that. If a write is refused anyway, the viewer carries on: a refused
+  `replaceState` leaves the entry with an earlier photograph, and a refused `pushState` opens the
+  viewer without an entry, so that the close button and Escape close it but Back leaves the page.
+- A reader who presses the browser's Back within 300 ms of a step loses that step from the
+  entry, because the entry has already changed when the page hears of it: Forward reopens the
+  photograph recorded before.
+- A reload within 300 ms of a step reopens the photograph recorded before. Chromium ignores a
+  history write made in `pagehide` during a reload, though it keeps one made on leaving the
+  page. A reload that soon after a step takes a deliberate effort, and costs one step.

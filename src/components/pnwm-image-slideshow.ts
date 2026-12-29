@@ -28,6 +28,13 @@ export interface SlideImage {
   subspecies: string;
 }
 
+/**
+ * How long a reader has to stop stepping before the photograph is written to the history
+ * entry. Safari refuses history writes past about 100 in a short time, and counts them for
+ * the whole page, so a held arrow key must not write one for every step (ADR 0067).
+ */
+export const RECORD_DELAY_MS = 300;
+
 export class PnwmImageSlideshow extends LitElement {
   static properties: PropertyDeclarations = {
     slug: { type: String },
@@ -172,6 +179,9 @@ export class PnwmImageSlideshow extends LitElement {
   declare _lightboxOpener: HTMLElement | null;
   // True between asking the browser to go back and the arrival of `popstate`
   declare _goingBack: boolean;
+  // Pending write of the photograph to the history entry, or null
+  declare _recordTimer: ReturnType<typeof setTimeout> | null;
+  declare _boundWritePhoto: () => void;
   declare _boundMatchHistory: () => void;
   declare _boundHandlePageshow: (e: PageTransitionEvent) => void;
   // Bound keydown listener stored as instance field for symmetric add/remove
@@ -190,6 +200,8 @@ export class PnwmImageSlideshow extends LitElement {
     this._syncGeneration = 0;
     this._lightboxOpener = null;
     this._goingBack = false;
+    this._recordTimer = null;
+    this._boundWritePhoto = () => this._writePhoto();
     this._boundMatchHistory = this._matchHistory.bind(this);
     this._boundHandlePageshow = (e) => { if (e.persisted) this._matchHistory(); };
     this.highResAvailable = false;
@@ -237,6 +249,9 @@ export class PnwmImageSlideshow extends LitElement {
     document.addEventListener('keydown', this._boundHandleKeydown);
     window.addEventListener('popstate', this._boundMatchHistory);
     window.addEventListener('pageshow', this._boundHandlePageshow);
+    // Leaving the page must not lose a photograph still waiting to be written. (Chromium
+    // drops a write made here during a reload; ADR 0067 says why that is accepted.)
+    window.addEventListener('pagehide', this._boundWritePhoto);
   }
 
   disconnectedCallback(): void {
@@ -244,6 +259,8 @@ export class PnwmImageSlideshow extends LitElement {
     document.removeEventListener('keydown', this._boundHandleKeydown);
     window.removeEventListener('popstate', this._boundMatchHistory);
     window.removeEventListener('pageshow', this._boundHandlePageshow);
+    window.removeEventListener('pagehide', this._boundWritePhoto);
+    this._cancelRecord();
     this._resizeObserver?.disconnect();
     this._inertedElements.forEach(el => el.removeAttribute('inert'));
     this._inertedElements = [];
@@ -292,7 +309,14 @@ export class PnwmImageSlideshow extends LitElement {
   /** Open the viewer on the photograph in the main slot. */
   _openLightbox(): void {
     if (viewerPhoto(history.state, this.slug) === null) {
-      history.pushState(withViewerPhoto(history.state, this.slug, this._currentIndex), '');
+      try {
+        history.pushState(withViewerPhoto(history.state, this.slug, this._currentIndex), '');
+      } catch {
+        // The browser refused the entry. Open without one: Back will leave the page, but
+        // the close button and Escape still close the viewer.
+        void this._showLightbox();
+        return;
+      }
     }
     this._matchHistory();
   }
@@ -300,6 +324,8 @@ export class PnwmImageSlideshow extends LitElement {
   /** Make the viewer match the current history entry. */
   _matchHistory(): void {
     this._goingBack = false;
+    // The entry may have changed, and a write still pending belongs to the one before.
+    this._cancelRecord();
     const photo = viewerPhoto(history.state, this.slug);
     if (photo === null || this._images.length === 0) {
       if (this._lightboxOpen) this._hideLightbox();
@@ -322,14 +348,34 @@ export class PnwmImageSlideshow extends LitElement {
     // history.state changes only once the browser has gone back, so a second Escape or
     // press before then would otherwise go back again, off the species page.
     if (this._goingBack) return;
+    // Write now, while the viewer's entry is still current, so Forward reopens on this one.
+    this._writePhoto();
     this._goingBack = true;
     history.back();
   }
 
-  /** Record the photograph now showing in the open viewer's history entry. */
+  /** Record the photograph in the viewer's history entry once the reader stops stepping. */
   _recordPhoto(): void {
-    if (!this._lightboxOpen || viewerPhoto(history.state, this.slug) === null) return;
-    history.replaceState(withViewerPhoto(history.state, this.slug, this._currentIndex), '');
+    if (!this._lightboxOpen) return;
+    this._cancelRecord();
+    this._recordTimer = setTimeout(() => this._writePhoto(), RECORD_DELAY_MS);
+  }
+
+  /** Make the pending write now, if there is one and the current entry is still the viewer's. */
+  _writePhoto(): void {
+    if (this._recordTimer === null) return;
+    this._cancelRecord();
+    if (viewerPhoto(history.state, this.slug) === null) return;
+    try {
+      history.replaceState(withViewerPhoto(history.state, this.slug, this._currentIndex), '');
+    } catch {
+      // The browser refused. The entry keeps the photograph it had.
+    }
+  }
+
+  _cancelRecord(): void {
+    if (this._recordTimer !== null) clearTimeout(this._recordTimer);
+    this._recordTimer = null;
   }
 
   async _showLightbox(): Promise<void> {
@@ -428,6 +474,7 @@ export class PnwmImageSlideshow extends LitElement {
   }
 
   _hideLightbox(): void {
+    this._cancelRecord();
     this._osdViewer?.destroy();
     this._osdViewer = null;
     this._lightboxOpen = false;
