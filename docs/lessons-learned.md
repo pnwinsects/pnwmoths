@@ -322,6 +322,12 @@ cost a debugging cycle to discover.
   layer that a tap dismisses has to stay until its own `click`
   ([#491](https://github.com/pnwinsects/pnwmoths/issues/491)).
 
+- **Clear a timer before storing a new one in the same variable.** The glossary's `mouseleave`
+  and `blur` each scheduled a hide, and the second overwrote the first's handle, so reopening the
+  definition could cancel only one. It showed only on the CI runner, where two taps fell within
+  the timer's 80 ms; the smoke check now sends the events from inside the page, with no timing to
+  get lucky with ([#491](https://github.com/pnwinsects/pnwmoths/issues/491)).
+
 ## Build-time HTML transforms
 
 - **Initialize the `seen` Set per transform invocation, never at module scope.** Module

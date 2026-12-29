@@ -91,15 +91,23 @@ terms.forEach((abbr: HTMLElement, index: number) => {
     show();
   });
   abbr.addEventListener('mouseleave', () => {
-    hideTimer = setTimeout(() => hide(), 80);
+    hideSoon();
   });
   abbr.addEventListener('focus', () => {
     clearTimeout(hideTimer);
     show();
   });
   abbr.addEventListener('blur', () => {
-    hideTimer = setTimeout(() => hide(), 80);
+    hideSoon();
   });
+
+  // Leaving a focused term sends both `mouseleave` and `blur`. The second must replace
+  // the first's timer: a timer left running with no handle cannot be cancelled, and
+  // closes a definition the reader has since reopened.
+  function hideSoon(): void {
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => hide(), 80);
+  }
 
   function show(): void {
     const imageUrl = abbr.dataset.imageUrl;
