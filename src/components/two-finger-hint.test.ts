@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { oneFingerDrag, showTwoFingerHint } from './two-finger-hint.ts';
 
@@ -27,18 +27,18 @@ test('the next gesture starts afresh', () => {
   assert.equal(drag.move([finger(10, 40)]), true);
 });
 
-test('aborting the signal removes the hint and stops listening', (t) => {
+/** A hint on a surface that can be sent touches, with stand-ins for the little DOM it uses. */
+function hintOnSurface(t: TestContext, signal?: AbortSignal) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  // Only what the hint touches, since there is no DOM here.
   const hints: { style: { opacity?: string }; dataset: Record<string, string>; removed: boolean }[] = [];
   const createElement = () => {
-    const hint = {
+    const element = {
       style: {}, dataset: {}, removed: false, offsetWidth: 0,
       setAttribute() {},
-      remove() { hint.removed = true; },
+      remove() { element.removed = true; },
     };
-    hints.push(hint);
-    return hint;
+    hints.push(element);
+    return element;
   };
   Object.assign(globalThis, {
     document: { createElement },
@@ -51,13 +51,31 @@ test('aborting the signal removes the hint and stops listening', (t) => {
 
   const surface = new EventTarget() as HTMLElement;
   const cover = { appendChild() {} } as object as HTMLElement;
-  const fire = (type: string, y: number) =>
-    surface.dispatchEvent(Object.assign(new Event(type), { touches: [finger(0, y)] }));
-  const controller = new AbortController();
-  showTwoFingerHint(surface, { message: 'm', cover: () => cover, signal: controller.signal });
+  const fire = (type: string, ...touches: ReturnType<typeof finger>[]) =>
+    surface.dispatchEvent(Object.assign(new Event(type), { touches }));
+  const hint = showTwoFingerHint(surface, { message: 'm', cover: () => cover, signal });
+  const swipe = () => {
+    fire('touchstart', finger(0, 0));
+    fire('touchmove', finger(0, 50));
+  };
+  return { hint, hints, fire, swipe };
+}
 
-  fire('touchstart', 0);
-  fire('touchmove', 50);
+test('hide() takes the hint off the screen, and the next drag shows it again', (t) => {
+  const { hint, hints, swipe } = hintOnSurface(t);
+  swipe();
+  assert.equal(hints[0]!.style.opacity, '1');
+  hint.hide();
+  assert.equal(hints[0]!.style.opacity, '0');
+  assert.equal('shown' in hints[0]!.dataset, false);
+  swipe();
+  assert.equal(hints[0]!.style.opacity, '1');
+});
+
+test('aborting the signal removes the hint and stops listening', (t) => {
+  const controller = new AbortController();
+  const { hints, fire, swipe } = hintOnSurface(t, controller.signal);
+  swipe();
   assert.equal(hints[0]!.style.opacity, '1');
   controller.abort();
   assert.equal(hints[0]!.removed, true);
@@ -65,7 +83,11 @@ test('aborting the signal removes the hint and stops listening', (t) => {
   hints[0]!.style.opacity = 'untouched';
   t.mock.timers.tick(10_000);
   assert.equal(hints[0]!.style.opacity, 'untouched');
-  fire('touchstart', 0);
-  fire('touchmove', 50);
-  assert.equal(hints.length, 1);
+  // A listener left behind would reuse the removed hint, so look for changes to it: a
+  // drag shows it if `touchmove` is still heard, and a second finger hides it if
+  // `touchstart` is.
+  swipe();
+  assert.equal(hints[0]!.style.opacity, 'untouched');
+  fire('touchstart', finger(0, 0), finger(9, 9));
+  assert.equal(hints[0]!.style.opacity, 'untouched');
 });

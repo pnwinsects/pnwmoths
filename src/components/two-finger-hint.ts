@@ -77,8 +77,13 @@ function createHint(message: string): HTMLDivElement {
   return hint;
 }
 
+export interface TwoFingerHint {
+  /** Take the hint off the screen now. The next one-finger drag shows it again. */
+  hide(): void;
+}
+
 /** Show the hint over `surface` whenever one finger is dragged on it. */
-export function showTwoFingerHint(surface: HTMLElement, options: TwoFingerHintOptions): void {
+export function showTwoFingerHint(surface: HTMLElement, options: TwoFingerHintOptions): TwoFingerHint {
   const { signal } = options;
   const drag = oneFingerDrag();
   let hint: HTMLDivElement | null = null;
@@ -115,4 +120,5 @@ export function showTwoFingerHint(surface: HTMLElement, options: TwoFingerHintOp
     clearTimeout(timer);
     hint?.remove();
   });
+  return { hide };
 }

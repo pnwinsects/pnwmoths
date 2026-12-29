@@ -80,10 +80,15 @@ class PnwmPlateViewer extends LitElement {
     viewer.addHandler('canvas-cooperative-gesture', (event) => {
       event.preventDefaultAction = true;
     });
-    showTwoFingerHint(viewerEl, {
+    const hint = showTwoFingerHint(viewerEl, {
       message: 'Use two fingers to move the plate',
       cover: () => viewer.container as HTMLElement,
       active: () => !viewer.isFullPage(),
+    });
+    // In the full-page view one finger moves the plate, so a hint still up from a swipe
+    // just before would be wrong. The full-screen button raises this event too.
+    viewer.addHandler('full-page', (event) => {
+      if (event.fullPage) hint.hide();
     });
     this._keepWheelZoom(viewer, viewerEl);
   }

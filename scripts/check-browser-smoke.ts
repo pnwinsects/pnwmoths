@@ -1216,6 +1216,24 @@ async function checkFlippedWheelZoom(page: Page, surface: Locator): Promise<void
   }
 }
 
+/** In the full-page view one finger moves the plate, so the hint must not stay up there. */
+async function checkFullPageHidesHint(page: Page, surface: Locator): Promise<void> {
+  const cdp = await page.context().newCDPSession(page);
+  const at = await centreOnScreen(page, surface);
+  // Sideways, so the page does not scroll the viewer's buttons off the screen.
+  await touch(page, cdp, [{ from: at, to: { x: at.x + 80, y: at.y } }]);
+  // Held as a handle because the full-page view moves the viewer elsewhere in the page.
+  const hint = (await hintIn(surface).elementHandle())!;
+  if ((await hint.getAttribute('data-shown')) === null) fail('a sideways drag showed no hint.');
+  await surface.locator('[title="Toggle full page"]').tap();
+  // Read at once: left alone, the hint would go by itself after a second and a half.
+  const stillShown = (await hint.getAttribute('data-shown')) !== null;
+  if (!(await page.evaluate(`document.querySelector('.openseadragon-container')?.closest('pnwm-plate-viewer') === null`))) {
+    fail('the full-page button did not open the full-page view.');
+  }
+  if (stillShown) fail('the hint stayed up in the full-page view, where one finger moves the plate.');
+}
+
 const TOUCH_CHECKS: Check[] = [
   {
     name: 'touch: one finger scrolls past the occurrence map, two move it, and a control brings the records back',
@@ -1307,6 +1325,7 @@ const TOUCH_CHECKS: Check[] = [
         const surface = phone.locator('pnwm-plate-viewer #viewer');
         await checkGestures(phone, surface, PLATE_VIEW, 'plate');
         await checkFlippedWheelZoom(phone, surface);
+        await checkFullPageHidesHint(phone, surface);
       });
     },
   },
