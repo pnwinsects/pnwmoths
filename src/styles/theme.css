@@ -485,6 +485,13 @@ abbr.glossary-term {
   pointer-events: none;
 }
 
+/* A definition opened by a tap takes the taps made on it, which close it. Passed
+   through, a tap would follow whatever link lies hidden underneath. One opened by
+   hover or keyboard focus stays out of the pointer's way. */
+.glossary-popover[data-opened-by-tap] {
+  pointer-events: auto;
+}
+
 .glossary-popover .gt-img {
   display: block;
   max-width: 100%;

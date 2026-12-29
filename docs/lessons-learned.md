@@ -317,6 +317,26 @@ cost a debugging cycle to discover.
   signal) and also drops the text below contrast minimums. Pair any such affordance with
   `aria-disabled`, visually-hidden text, or a live result count.
 
+- **A `popover="auto"` opened from hover or focus is closed by the click that follows.** The
+  browser dismisses it on any press outside the popover, and the element that opened it is
+  outside. On a phone a tap sends `mouseenter` and `focus` only after the finger lifts, so the
+  glossary definition opened and closed within the same tap and no reader on a phone ever saw
+  one ([#491](https://github.com/pnwinsects/pnwmoths/issues/491)); a mouse click closed it too.
+  A popover that hover or focus opens wants `popover="manual"` and its own handling of taps,
+  Escape and presses elsewhere. Desktop Chromium reproduces this in a context with `hasTouch`
+  and `isMobile`, so a touch interaction can be checked in the smoke gate.
+
+- **Hiding an element at `pointerup` sends the tap's `click` to whatever was under it.** After a
+  touch, the browser finds the target of `mousedown` and `click` once `pointerup` has run. A
+  layer that a tap dismisses has to stay until its own `click`
+  ([#491](https://github.com/pnwinsects/pnwmoths/issues/491)).
+
+- **Clear a timer before storing a new one in the same variable.** The glossary's `mouseleave`
+  and `blur` each scheduled a hide, and the second overwrote the first's handle, so reopening the
+  definition could cancel only one. It showed only on the CI runner, where two taps fell within
+  the timer's 80 ms; the smoke check now sends the events from inside the page, with no timing to
+  get lucky with ([#491](https://github.com/pnwinsects/pnwmoths/issues/491)).
+
 ## Build-time HTML transforms
 
 - **Initialize the `seen` Set per transform invocation, never at module scope.** Module

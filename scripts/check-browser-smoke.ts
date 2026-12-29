@@ -40,7 +40,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { AddressInfo } from 'node:net';
-import { chromium, type Browser, type Locator, type Page } from 'playwright-core';
+import { chromium, type Browser, type BrowserContextOptions, type Locator, type Page } from 'playwright-core';
 
 const SITE_DIR = resolve(process.env['SITE_DIR'] ?? '_site');
 
@@ -167,6 +167,27 @@ export function pickSpeciesSlug(siteDir: string): string {
     }
   }
   if (!best) throw new Error(`no species/*/records.parquet found under ${siteDir}`);
+  return best.slug;
+}
+
+/**
+ * The species whose built page marks the most glossary terms, so that the tooltip checks
+ * have terms at various places along a line. Derived from the build for the same reason
+ * as `pickSpeciesSlug`: an account can be rewritten or its species renamed.
+ */
+export function pickGlossarySlug(siteDir: string): string {
+  const speciesDir = join(siteDir, 'species');
+  let best: { slug: string; terms: number } | null = null;
+  for (const entry of readdirSync(speciesDir, { withFileTypes: true })) {
+    const page = join(speciesDir, entry.name, 'index.html');
+    if (!existsSync(page)) continue;
+    const terms = readFileSync(page, 'utf-8').split('class="glossary-term"').length - 1;
+    // Ties break alphabetically so the choice is stable across machines.
+    if (!best || terms > best.terms || (terms === best.terms && entry.name < best.slug)) {
+      best = { slug: entry.name, terms };
+    }
+  }
+  if (!best || best.terms < 2) throw new Error(`no species page under ${siteDir} marks two glossary terms`);
   return best.slug;
 }
 
@@ -326,8 +347,12 @@ export function isCancelledPageFade(err: Error): boolean {
  * local bytes rather than to allow real network — same-origin makes that a
  * path mapping, not an origin override.
  */
-async function openPage(browser: Browser, origin: string): Promise<{ page: Page; errors: Error[] }> {
-  const page = await browser.newPage();
+async function openPage(
+  browser: Browser,
+  origin: string,
+  context?: BrowserContextOptions,
+): Promise<{ page: Page; errors: Error[] }> {
+  const page = await browser.newPage(context);
   page.setDefaultTimeout(TIMEOUT_MS);
   const errors: Error[] = [];
   page.on('pageerror', (err) => { if (!isCancelledPageFade(err)) errors.push(err); });
@@ -350,7 +375,17 @@ interface CheckContext {
 
 interface Check {
   name: string;
+  /** Options for the check's browser context, such as a phone's touch screen. */
+  context?: BrowserContextOptions;
   run: (ctx: CheckContext) => Promise<void>;
+}
+
+/** The terms whose definitions are open, for a failure message that says which. */
+async function openTerms(page: Page): Promise<string[]> {
+  return (await page.evaluate(
+    `[...document.querySelectorAll('.glossary-popover:popover-open')].map((popover) =>
+      document.querySelector('[aria-describedby="' + popover.id + '"]').textContent)`,
+  )) as string[];
 }
 
 /** Thrown by a check to report a specific, actionable failure. */
@@ -1176,6 +1211,124 @@ export const CHECKS: Check[] = [
       }
     },
   },
+  {
+    // #491: a tap opened the definition through the `mouseenter` Chrome sends after a
+    // touch, and the browser's own dismissal of a popover="auto" closed it in the same tap.
+    name: 'glossary: a tap opens a definition on screen, and it stays until the next tap',
+    context: { viewport: { width: 360, height: 705 }, hasTouch: true, isMobile: true },
+    async run({ page, origin }) {
+      await page.goto(`${origin}/species/${pickGlossarySlug(SITE_DIR)}/`, { waitUntil: 'load' });
+      const terms = page.locator('abbr.glossary-term');
+      const open = page.locator('.glossary-popover:popover-open');
+      const elsewhere = page.locator('h1').first();
+      // Waits half a second first: the bug was a definition that opened and then closed.
+      const expectOpen = async (count: number, after: string): Promise<void> => {
+        await page.waitForTimeout(500);
+        const found = await openTerms(page);
+        if (found.length !== count) {
+          fail(`after ${after}, ${found.length} definition(s) are open (${found.join(', ') || 'none'}), not ${count}.`);
+        }
+      };
+
+      const first = terms.first();
+      const last = terms.last();
+      await first.tap();
+      await expectOpen(1, 'a tap on a term');
+      // Lay a link under the middle of the definition: a tap there must close the
+      // definition and go no further. The popover is in the top layer, above the link.
+      const box = (await open.boundingBox())!;
+      const x = box.x + box.width / 2;
+      const y = box.y + Math.min(box.height, 705 - box.y) / 2;
+      await page.evaluate(
+        `document.body.insertAdjacentHTML('beforeend', '<a id="under-definition" href="#followed" ' +
+          'style="position:fixed;left:${x - 30}px;top:${y - 30}px;width:60px;height:60px;z-index:99999">under</a>')`,
+      );
+      await page.touchscreen.tap(x, y);
+      await expectOpen(0, 'a tap on the definition');
+      if (new URL(page.url()).hash !== '') fail(`a tap on the open definition followed the link underneath it.`);
+      await page.evaluate(`document.getElementById('under-definition').remove()`);
+      await first.tap();
+      await expectOpen(1, 'a tap on the term after closing from the definition');
+      await elsewhere.tap();
+      await expectOpen(0, 'a tap elsewhere');
+      await first.tap();
+      await expectOpen(1, 'a second visit to the term');
+      await first.tap();
+      await expectOpen(0, 'a tap on the term whose definition was open');
+      await first.tap();
+      await expectOpen(1, 'a tap on the term just closed');
+      await page.keyboard.press('Escape');
+      await expectOpen(0, 'Escape');
+      // The later term first: its definition opens below it, so it cannot cover the other.
+      await last.tap();
+      await first.tap();
+      await expectOpen(1, 'taps on two terms in turn');
+      const describes = await first.getAttribute('aria-describedby');
+      if ((await open.getAttribute('id')) !== describes) fail(`the definition left open is not the last tapped term's.`);
+
+      const offScreen: string[] = [];
+      for (const term of await terms.all()) {
+        await elsewhere.tap();
+        await term.tap();
+        const box = await open.boundingBox();
+        if (!box || box.x < 0 || box.x + box.width > 360) {
+          offScreen.push(`${await term.textContent()}: ${box ? `${box.x} to ${box.x + box.width}` : 'not open'}`);
+        }
+      }
+      if (offScreen.length > 0) fail(`these definitions are not fully on a 360px screen:\n      ${offScreen.join('\n      ')}`);
+    },
+  },
+  {
+    // The mouse and keyboard behaviour the tap handling must leave alone.
+    name: 'glossary: a mouse click keeps the hovered definition, and leaving or tabbing on closes it',
+    async run({ page, origin }) {
+      await page.goto(`${origin}/species/${pickGlossarySlug(SITE_DIR)}/`, { waitUntil: 'load' });
+      const term = page.locator('abbr.glossary-term').first();
+      const expectOpen = async (count: number, after: string): Promise<void> => {
+        await page.waitForTimeout(300);
+        const found = await openTerms(page);
+        if (found.length !== count) {
+          fail(`after ${after}, ${found.length} definition(s) are open (${found.join(', ') || 'none'}), not ${count}.`);
+        }
+      };
+
+      await term.hover();
+      await expectOpen(1, 'hovering a term');
+      // Leaving a focused term sends both `mouseleave` and `blur`. Coming straight back
+      // must cancel the hiding that each of them scheduled. Sent from inside the page, so
+      // that the return is certain to fall before either timer runs out.
+      await term.focus();
+      await page.evaluate(`(() => {
+        const term = document.querySelector('abbr.glossary-term');
+        term.dispatchEvent(new MouseEvent('mouseleave'));
+        term.dispatchEvent(new FocusEvent('blur'));
+        term.dispatchEvent(new MouseEvent('mouseenter'));
+      })()`);
+      await expectOpen(1, 'leaving a term and coming straight back');
+      await term.click();
+      await expectOpen(1, 'a mouse click on the hovered term');
+      const takesPointer = async (): Promise<string> =>
+        (await page.evaluate(`getComputedStyle(document.querySelector('.glossary-popover:popover-open')).pointerEvents`)) as string;
+      if ((await takesPointer()) !== 'none') fail(`a hovered definition takes pointer events, and would cover what is under it.`);
+      await page.mouse.move(0, 0);
+      await expectOpen(0, 'the pointer leaving');
+      // The click left the term focused, and focusing it again would do nothing.
+      await page.evaluate(`document.activeElement.blur()`);
+      await term.focus();
+      await expectOpen(1, 'focusing a term');
+      if ((await takesPointer()) !== 'none') fail(`a definition opened by keyboard focus takes pointer events.`);
+      await page.keyboard.press('Tab');
+      // Only this term's definition: Tab can land on another term, which opens its own.
+      await page.waitForTimeout(300);
+      const own = await term.getAttribute('aria-describedby');
+      if (await page.evaluate(`document.activeElement.getAttribute('aria-describedby') === '${own}'`)) {
+        fail(`Tab did not move focus off the glossary term.`);
+      }
+      if (await page.evaluate(`document.getElementById('${own}').matches(':popover-open')`)) {
+        fail(`after tabbing on, the term's definition is still open.`);
+      }
+    },
+  },
 ];
 
 // ---------------------------------------------------------------------------
@@ -1262,7 +1415,7 @@ export async function runSmokeChecks(): Promise<number> {
     for (const check of CHECKS) {
       // A fresh page per check: no cross-check state, and each one's uncaught
       // exceptions belong to it alone.
-      const { page, errors } = await openPage(browser, origin);
+      const { page, errors } = await openPage(browser, origin, check.context);
       let failure: string | null = null;
       try {
         await check.run({ page, origin, slug });
