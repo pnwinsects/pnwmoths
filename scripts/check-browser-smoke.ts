@@ -180,15 +180,15 @@ export async function pickUndatedSpeciesSlug(siteDir: string): Promise<string> {
   const speciesDir = join(siteDir, 'species');
   let best: { slug: string; undated: number } | null = null;
   // Sorted, so that ties break alphabetically and the choice is stable across machines.
-  for (const slug of readdirSync(speciesDir).sort()) {
-    const parquet = join(speciesDir, slug, 'records.parquet');
+  for (const name of readdirSync(speciesDir).sort()) {
+    const parquet = join(speciesDir, name, 'records.parquet');
     if (!existsSync(parquet)) continue;
     const records = await parquetReadObjects({
       file: new Uint8Array(readFileSync(parquet)).buffer,
       columns: ['year', 'latitude', 'longitude'],
     });
     const undated = records.filter((r) => r['year'] == null && r['latitude'] != null && r['longitude'] != null).length;
-    if (undated > (best?.undated ?? 0)) best = { slug, undated };
+    if (undated > (best?.undated ?? 0)) best = { slug: name, undated };
   }
   if (!best) throw new Error(`no species under ${siteDir} has a plotted record with no year`);
   return best.slug;
