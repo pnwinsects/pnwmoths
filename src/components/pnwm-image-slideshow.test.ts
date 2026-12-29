@@ -111,7 +111,7 @@ describe('_usesOsd', () => {
   const tiled = slide({ tilesPath: 'species-tiles/abagrotis-apposita/A-D' });
   const plain = slide();
   const usesOsd = (ctx: object) => PnwmImageSlideshow.prototype._usesOsd.call({
-    _currentImage: PnwmImageSlideshow.prototype._currentImage, ...ctx,
+    _currentImage: PnwmImageSlideshow.prototype._currentImage, _failedTiles: new Set(), ...ctx,
   });
 
   it('is false when the page has no high-res tiles at all', () => {
@@ -132,7 +132,7 @@ describe('_syncViewer', () => {
   it('tears the viewer down when stepping onto a plain photograph', async () => {
     let destroyed = false;
     const ctx = {
-      _lightboxOpen: true, highResAvailable: true, _currentIndex: 1, _syncGeneration: 0,
+      _lightboxOpen: true, highResAvailable: true, _failedTiles: new Set<string>(), _currentIndex: 1, _syncGeneration: 0,
       _images: [slide({ tilesPath: 'species-tiles/x/A-D' }), slide()],
       _osdViewer: { destroy: () => { destroyed = true; } },
       _currentImage: PnwmImageSlideshow.prototype._currentImage,
@@ -147,9 +147,9 @@ describe('_syncViewer', () => {
   it('re-points an existing viewer when stepping onto another tile set', async () => {
     let opened = '';
     const ctx = {
-      _lightboxOpen: true, highResAvailable: true, _currentIndex: 1, _syncGeneration: 0, cdnBaseUrl: 'https://cdn',
+      _lightboxOpen: true, highResAvailable: true, _failedTiles: new Set<string>(), _currentIndex: 1, _syncGeneration: 0, cdnBaseUrl: 'https://cdn',
       _images: [slide({ tilesPath: 'species-tiles/x/A-D' }), slide({ tilesPath: 'species-tiles/x/A-V' })],
-      _osdViewer: { open: (url: string) => { opened = url; } },
+      _osdViewer: { isOpen: () => true, open: (url: string) => { opened = url; } },
       _currentImage: PnwmImageSlideshow.prototype._currentImage,
       _usesOsd: PnwmImageSlideshow.prototype._usesOsd,
       _buildDziUrl: PnwmImageSlideshow.prototype._buildDziUrl,
@@ -158,6 +158,27 @@ describe('_syncViewer', () => {
     };
     await PnwmImageSlideshow.prototype._syncViewer.call(ctx);
     assert.equal(opened, 'https://cdn/species-tiles/x/A-V.dzi');
+  });
+
+  // OpenSeadragon can report the old request's failure on a viewer given a new tile set,
+  // so a viewer that has not opened yet is destroyed rather than given one.
+  it('destroys a viewer that is still opening rather than re-pointing it', async () => {
+    // Building the replacement needs a browser, so the stub stops the sync at destroy().
+    const stopped = new Error('destroyed');
+    const ctx = {
+      _lightboxOpen: true, highResAvailable: true, _failedTiles: new Set<string>(), _currentIndex: 1, _syncGeneration: 0,
+      _images: [slide({ tilesPath: 'species-tiles/x/A-D' }), slide({ tilesPath: 'species-tiles/x/A-V' })],
+      _osdViewer: {
+        isOpen: () => false,
+        open: () => { throw new Error('should not re-point'); },
+        destroy: () => { throw stopped; },
+      },
+      _currentImage: PnwmImageSlideshow.prototype._currentImage,
+      _usesOsd: PnwmImageSlideshow.prototype._usesOsd,
+      shadowRoot: { querySelector: () => ({}) },
+      updateComplete: Promise.resolve(true),
+    };
+    await assert.rejects(() => PnwmImageSlideshow.prototype._syncViewer.call(ctx), stopped);
   });
 
   it('does nothing while the lightbox is closed', async () => {
@@ -172,9 +193,9 @@ describe('_syncViewer', () => {
     let release!: () => void;
     const rendered = new Promise<boolean>((resolve) => { release = () => resolve(true); });
     const ctx = {
-      _lightboxOpen: true, highResAvailable: true, _currentIndex: 0, _syncGeneration: 0, cdnBaseUrl: 'https://cdn',
+      _lightboxOpen: true, highResAvailable: true, _failedTiles: new Set<string>(), _currentIndex: 0, _syncGeneration: 0, cdnBaseUrl: 'https://cdn',
       _images: [slide({ tilesPath: 'species-tiles/x/A-D' }), slide()],
-      _osdViewer: { open: () => { opened++; }, destroy: () => {} },
+      _osdViewer: { isOpen: () => true, open: () => { opened++; }, destroy: () => {} },
       _currentImage: PnwmImageSlideshow.prototype._currentImage,
       _usesOsd: PnwmImageSlideshow.prototype._usesOsd,
       _buildDziUrl: PnwmImageSlideshow.prototype._buildDziUrl,
@@ -196,9 +217,9 @@ describe('_syncViewer', () => {
     let release!: () => void;
     const rendered = new Promise<boolean>((resolve) => { release = () => resolve(true); });
     const ctx = {
-      _lightboxOpen: true, highResAvailable: true, _currentIndex: 0, _syncGeneration: 0, cdnBaseUrl: 'https://cdn',
+      _lightboxOpen: true, highResAvailable: true, _failedTiles: new Set<string>(), _currentIndex: 0, _syncGeneration: 0, cdnBaseUrl: 'https://cdn',
       _images: [slide({ tilesPath: 'species-tiles/x/A-D' })],
-      _osdViewer: { open: () => { opened++; }, destroy: () => {} },
+      _osdViewer: { isOpen: () => true, open: () => { opened++; }, destroy: () => {} },
       _currentImage: PnwmImageSlideshow.prototype._currentImage,
       _usesOsd: PnwmImageSlideshow.prototype._usesOsd,
       _buildDziUrl: PnwmImageSlideshow.prototype._buildDziUrl,
@@ -210,6 +231,52 @@ describe('_syncViewer', () => {
     release();
     await pending;
     assert.equal(opened, 0);
+  });
+});
+
+describe('_tilesFailed', () => {
+  const images = [slide({ tilesPath: 'species-tiles/x/A-D' }), slide({ tilesPath: 'species-tiles/x/A-V' })];
+  const usesOsd = (ctx: object, _currentIndex: number) =>
+    PnwmImageSlideshow.prototype._usesOsd.call({ ...ctx, _currentIndex });
+  const failingContext = (focused: object | null, inViewer: object | null) => {
+    let synced = 0;
+    let refocused = 0;
+    const ctx = {
+      highResAvailable: true, _images: images, _currentImage: PnwmImageSlideshow.prototype._currentImage,
+      _currentIndex: 0, _osdTilesPath: 'species-tiles/x/A-D', _failedTiles: new Set<string>(),
+      _syncViewer: async () => { synced++; },
+      shadowRoot: {
+        activeElement: focused,
+        querySelector: (selector: string) => selector === '#osd-viewer'
+          ? { contains: (el: object | null) => el !== null && el === inViewer }
+          : { focus: () => { refocused++; } },
+      },
+    };
+    return { ctx, synced: () => synced, refocused: () => refocused };
+  };
+
+  it('shows that photograph as a plain image and leaves the others to their tiles', () => {
+    const { ctx, synced, refocused } = failingContext(null, null);
+    PnwmImageSlideshow.prototype._tilesFailed.call(ctx);
+    assert.equal(synced(), 1);
+    assert.equal(usesOsd(ctx, 0), false);
+    assert.equal(usesOsd(ctx, 1), true);
+    assert.equal(refocused(), 0, 'focus outside the viewer stays where it is');
+  });
+
+  it('puts the failure down to the tile set asked for, not the slide now showing', () => {
+    const { ctx } = failingContext(null, null);
+    ctx._currentIndex = 1;
+    PnwmImageSlideshow.prototype._tilesFailed.call(ctx);
+    assert.equal(usesOsd(ctx, 0), false);
+    assert.equal(usesOsd(ctx, 1), true);
+  });
+
+  it('moves focus to the close button when it was inside the viewer', () => {
+    const canvas = {};
+    const { ctx, refocused } = failingContext(canvas, canvas);
+    PnwmImageSlideshow.prototype._tilesFailed.call(ctx);
+    assert.equal(refocused(), 1);
   });
 });
 
@@ -247,11 +314,13 @@ describe('_hideLightbox', () => {
       // still-inert .slideshow), so the context needs Lit's updateComplete.
       _lightboxOpener: null,
       _cancelRecord: () => {},
+      _failedTiles: new Set(['species-tiles/x/A-D']),
       updateComplete: Promise.resolve(true),
     };
 
     PnwmImageSlideshow.prototype._hideLightbox.call(ctx);
 
+    assert.equal(ctx._failedTiles.size, 0, 'the next opening should try the tiles again');
     assert.equal(ctx._lightboxOpen, false, 'lightbox should be marked closed');
     assert.equal(ctx._osdViewer, null, 'OSD viewer reference should be cleared');
     assert.deepEqual(removed, ['a', 'b', 'c'], 'inert should be removed from every trapped element');

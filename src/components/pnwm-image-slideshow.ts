@@ -42,6 +42,7 @@ export class PnwmImageSlideshow extends LitElement {
     _lightboxOpen: { state: true },
     _images: { attribute: false, state: true },
     _stripOverflows: { state: true },
+    _failedTiles: { attribute: false, state: true },
     highResAvailable: { type: Boolean, attribute: 'high-res-available' },
     cdnBaseUrl: { type: String, attribute: 'cdn-base-url' },
     prefixUrl: { type: String, attribute: 'prefix-url' },
@@ -173,6 +174,12 @@ export class PnwmImageSlideshow extends LitElement {
   declare _osdViewer: import('openseadragon').Viewer | null;
   // Bumped by every _syncViewer call; a sync that awaited and finds a newer one bails.
   declare _syncGeneration: number;
+  // The tile set `_osdViewer` was last pointed at, so that a failure is put down to the
+  // photograph that was asked for and not to the one the reader has since stepped to.
+  declare _osdTilesPath: string;
+  // Tile sets whose description failed to load since the lightbox was opened. Their
+  // photographs are shown as plain images until it is closed.
+  declare _failedTiles: ReadonlySet<string>;
   declare _resizeObserver: ResizeObserver | null;
   declare _inertedElements: Element[];
   // Element that had focus when the lightbox opened, so it can be restored on close
@@ -198,6 +205,8 @@ export class PnwmImageSlideshow extends LitElement {
     this._inertedElements = [];
     this._osdViewer = null;
     this._syncGeneration = 0;
+    this._osdTilesPath = '';
+    this._failedTiles = new Set();
     this._lightboxOpener = null;
     this._goingBack = false;
     this._recordTimer = null;
@@ -434,12 +443,14 @@ export class PnwmImageSlideshow extends LitElement {
 
   /** Whether the current slide opens in the deep-zoom viewer rather than as a plain image. */
   _usesOsd(): boolean {
-    return this.highResAvailable && (this._currentImage()?.tilesPath ?? '') !== '';
+    const tilesPath = this._currentImage()?.tilesPath ?? '';
+    return this.highResAvailable && tilesPath !== '' && !this._failedTiles.has(tilesPath);
   }
 
   /**
    * Bring the viewer into line with the current slide: create it or re-point it when
-   * the slide is a tile set, tear it down when the slide is a plain photograph. Called
+   * the slide is a tile set, tear it down when the slide is a plain photograph or a tile
+   * set that has failed to open. Called
    * after the lightbox opens and after every step through it, so a strip that mixes
    * tiled specimens with catalogued photographs (ADR 0041) never shows one kind of
    * slide through the other's viewer.
@@ -465,7 +476,15 @@ export class PnwmImageSlideshow extends LitElement {
     if (!current || !this._usesOsd()) return;
     const viewerEl = this.shadowRoot?.querySelector('#osd-viewer') as HTMLElement | null;
     if (!viewerEl) return;
+    // A viewer is re-pointed only once it has opened what it was last asked for. While a
+    // request is still out it is replaced instead: in OpenSeadragon 6.1 a viewer given a
+    // second tile set can still report the first one's failure, over the second.
+    if (this._osdViewer && !this._osdViewer.isOpen()) {
+      this._osdViewer.destroy();
+      this._osdViewer = null;
+    }
     if (this._osdViewer) {
+      this._osdTilesPath = current.tilesPath;
       // OSD open() accepts a DZI URL string at runtime; the string overload is declared in src/types/openseadragon.d.ts
       this._osdViewer.open(this._buildDziUrl(current.tilesPath));
       return;
@@ -476,6 +495,7 @@ export class PnwmImageSlideshow extends LitElement {
     if (stale() || this._osdViewer) return;
     const latest = this._currentImage();
     if (!latest || !this._usesOsd()) return;
+    this._osdTilesPath = latest.tilesPath;
     this._osdViewer = OpenSeadragon({
       element: viewerEl,
       prefixUrl: this.prefixUrl,
@@ -486,12 +506,30 @@ export class PnwmImageSlideshow extends LitElement {
       showNavigator: false,
       showRotationControl: false,
     });
+    // Raised when a tile description cannot be loaded. destroy() removes this handler, so
+    // a viewer that has been closed or replaced reports nothing.
+    this._osdViewer.addHandler('open-failed', () => this._tilesFailed());
+  }
+
+  /**
+   * Show the photograph whose tiles failed as a plain image, which also removes
+   * OpenSeadragon's own error message along with the viewer.
+   */
+  _tilesFailed(): void {
+    const viewerEl = this.shadowRoot?.querySelector('#osd-viewer');
+    // Destroying the viewer would drop focus held inside it onto <body>.
+    const hadFocus = viewerEl?.contains(this.shadowRoot?.activeElement ?? null) ?? false;
+    this._failedTiles = new Set([...this._failedTiles, this._osdTilesPath]);
+    void this._syncViewer();
+    if (hadFocus) this.shadowRoot?.querySelector<HTMLElement>('.lightbox-close')?.focus();
   }
 
   _hideLightbox(): void {
     this._cancelRecord();
     this._osdViewer?.destroy();
     this._osdViewer = null;
+    // Opening the viewer again tries every tile set again.
+    this._failedTiles = new Set();
     this._lightboxOpen = false;
     this._inertedElements.forEach(el => el.removeAttribute('inert'));
     this._inertedElements = [];
