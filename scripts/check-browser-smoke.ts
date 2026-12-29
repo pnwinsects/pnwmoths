@@ -1057,9 +1057,30 @@ export const CHECKS: Check[] = [
       await page.keyboard.press('Escape');
       await expectOpen(0, 'Escape');
       // The later term first: its definition opens below it, so it cannot cover the other.
+      // DIAGNOSTIC: record what the browser sends around these two taps.
+      await page.evaluate(`(() => {
+        window.__log = [];
+        const name = (e) => e && e.nodeType === 1
+          ? e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (e.getAttribute('aria-describedby') ? '[' + e.getAttribute('aria-describedby') + ' ' + e.textContent + ']' : '')
+          : 'none';
+        const state = () => [...document.querySelectorAll('.glossary-popover:popover-open')].map((e) => e.id).join(',') || '-';
+        const record = (e) => __log.push([Math.round(performance.now()), e.type, name(e.target), e.pointerType ?? '',
+          e.clientX === undefined ? '' : Math.round(e.clientX) + ',' + Math.round(e.clientY), 'y' + Math.round(scrollY), state()].join(' '));
+        for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'mousedown', 'mouseup', 'click', 'focus', 'blur', 'scroll', 'toggle']) {
+          document.addEventListener(type, record, true);
+        }
+        for (const term of document.querySelectorAll('abbr.glossary-term')) {
+          for (const type of ['mouseenter', 'mouseleave', 'pointerenter', 'pointerleave']) term.addEventListener(type, record);
+        }
+      })()`);
       await last.tap();
+      await page.evaluate(`__log.push('--- tapped last')`);
       await first.tap();
-      await expectOpen(1, 'taps on two terms in turn');
+      await page.waitForTimeout(500);
+      if ((await open.count()) !== 1) {
+        const boxes = JSON.stringify([await first.boundingBox(), await last.boundingBox()]);
+        fail(`after taps on two terms in turn, ${await open.count()} open. Boxes ${boxes}\n${((await page.evaluate('__log')) as string[]).join('\n')}`);
+      }
       const describes = await first.getAttribute('aria-describedby');
       if ((await open.getAttribute('id')) !== describes) fail(`the definition left open is not the last tapped term's.`);
 
