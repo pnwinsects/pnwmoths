@@ -1,3 +1,14 @@
+# Two checks read this file (ADR 0069):
+#
+#   npm run build:validate-links   ends `npm run build`, including the pull request
+#                                  build. It passes --offline, so it checks internal
+#                                  links only.
+#   npm run links:check-json       the weekly link-rot run. It also fetches outside
+#                                  links.
+#
+# So the timeout, retries, accepted status codes and exclusions of outside hosts below
+# matter to the weekly run only. Do not set `offline` here, which would stop the weekly
+# run checking outside links too. The image-extension exclusion applies to both.
 timeout = 20
 max_retries = 3
 # No result cache — the absence of `cache`/`max_cache_age` is deliberate (ADR 0027).

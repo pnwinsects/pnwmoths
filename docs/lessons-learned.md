@@ -622,8 +622,9 @@ cost a debugging cycle to discover.
   which the report renders as `[404] … | Rejected status code: 404 Not Found`, indistinguishable
   from a genuinely dead link. Two PR checks failed on a single such error against
   `github.com/pnwinsects/pnwmoths/issues`, a public URL serving 200 to anyone who tried it by
-  hand, while `main` stayed green. The fix is `GITHUB_TOKEN` in the env of every step that runs
-  lychee — not a `lychee.toml` exclude, which would blind the check to real rot on the one host
+  hand, while `main` stayed green. The fix is `GITHUB_TOKEN` in the env of every step that has lychee
+  fetch outside links (since [0069](adr/0069-pr-build-checks-internal-links-only.md), only the
+  weekly link-rot run) — not a `lychee.toml` exclude, which would blind the check to real rot on the one host
   we link to most deliberately. Before excluding a host, check whether the failure is *the
   runner's identity* rather than the target: intermittent, unreproducible off-runner, and
   confined to one host is the signature.
@@ -667,7 +668,7 @@ cost a debugging cycle to discover.
   doesn't run needs a source-level guard, not a runtime one.
 
 - **A non-blocking check must not write state a blocking check reads.** `production.yml`'s link
-  check is `continue-on-error: true`, but it saved its lychee cache to the same
+  check, since removed, was `continue-on-error: true`, but it saved its lychee cache to the same
   `lychee-cache-` namespace the blocking PR check restored from — and `max_cache_age = "7d"`
   kept a cached *error* fresh for a week. One transient outage on an external site red-flagged
   every PR until someone found and deleted the poisoned cache entry, with a message naming a
