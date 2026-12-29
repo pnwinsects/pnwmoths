@@ -22,14 +22,17 @@ eleventyComputed:
 {#- Separators carry no literal spaces and there is no whitespace between the inline
    elements, so gap width comes only from the .species-breadcrumb [aria-hidden] margin
    in theme.css — otherwise collapsible template whitespace renders unevenly (the space
-   before the genus was collapsing to zero). The `</a\n  >` breaks keep it readable. -#}
+   before the genus was collapsing to zero). The `</a\n  >` breaks keep it readable.
+   With no whitespace the breadcrumb has nowhere to wrap, so on a narrow screen it broke in
+   the middle of a name (#497). The <wbr> after each separator allows a line break there and
+   adds no width. -#}
 <nav class="species-breadcrumb" aria-label="Taxonomy"
   ><a href="{{ '/browse/' | url }}#family-{{ sp.family | lower }}">{{ sp.family }}</a
-  >{% if sp.subfamily %}<span aria-hidden="true">›</span
+  >{% if sp.subfamily %}<span aria-hidden="true">›</span><wbr
   ><a href="{{ '/browse/' | url }}#family-{{ sp.family | lower }}--subfamily-{{ sp.subfamily | lower }}">{{ sp.subfamily }}</a
-  >{% endif %}{% if sp.tribe %}<span aria-hidden="true">›</span
+  >{% endif %}{% if sp.tribe %}<span aria-hidden="true">›</span><wbr
   ><a href="{{ '/browse/' | url }}#family-{{ sp.family | lower }}{% if sp.subfamily %}--subfamily-{{ sp.subfamily | lower }}{% endif %}--tribe-{{ sp.tribe | lower }}">{{ sp.tribe }}</a
-  >{% endif %}<span aria-hidden="true">›</span
+  >{% endif %}<span aria-hidden="true">›</span><wbr
   ><a href="{{ '/browse/' | url }}#family-{{ sp.family | lower }}{% if sp.subfamily %}--subfamily-{{ sp.subfamily | lower }}{% endif %}{% if sp.tribe %}--tribe-{{ sp.tribe | lower }}{% endif %}--genus-{{ sp.genus_slug }}">{{ sp.genus }}</a
 ></nav>
 

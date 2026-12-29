@@ -171,6 +171,32 @@ export function pickSpeciesSlug(siteDir: string): string {
 }
 
 /**
+ * The species whose built page has the most photographs in its slideshow, for the check that
+ * needs a thumbnail strip: `pickSpeciesSlug` counts records, so its species may have only one.
+ */
+export function pickSlideshowSpeciesSlug(siteDir: string): string {
+  const speciesDir = join(siteDir, 'species');
+  if (!existsSync(speciesDir)) {
+    throw new Error(`no species/ directory in ${siteDir} — run the build first`);
+  }
+  let best: { slug: string; figures: number } | null = null;
+  for (const entry of readdirSync(speciesDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const page = join(speciesDir, entry.name, 'index.html');
+    if (!existsSync(page)) continue;
+    const slideshow = /<pnwm-image-slideshow[\s>][\s\S]*?<\/pnwm-image-slideshow>/.exec(readFileSync(page, 'utf8'));
+    const figures = slideshow?.[0].match(/<figure[^>]*>\s*<img\b/g)?.length ?? 0;
+    if (figures < 2) continue;
+    // Ties break alphabetically so the choice is stable across machines.
+    if (!best || figures > best.figures || (figures === best.figures && entry.name < best.slug)) {
+      best = { slug: entry.name, figures };
+    }
+  }
+  if (!best) throw new Error(`no species page with two or more slideshow photographs under ${siteDir}`);
+  return best.slug;
+}
+
+/**
  * Pull the plotted-record count out of the occurrence map's aria-label.
  *
  * The label is the component's own summary of what it drew ("… : 42 records
@@ -332,13 +358,20 @@ class SmokeFailure extends Error {}
 
 // The predicates below are serialized and evaluated inside the page, so their
 // argument is a real DOM element — but this file typechecks under
-// tsconfig.node.json, which has no DOM lib and should not gain one for three
+// tsconfig.node.json, which has no DOM lib and should not gain one for a few
 // callbacks. Structural types state exactly what each predicate touches.
 interface HasAttributes {
   getAttribute(name: string): string | null;
 }
 interface HasTextContent {
   textContent: string | null;
+}
+interface Box {
+  getBoundingClientRect(): { top: number; left: number; right: number };
+}
+interface Thumbnail extends Box {
+  click(): void;
+  parentElement: Box & { children: Iterable<{ style: { width: string } }> };
 }
 
 function fail(message: string): never {
@@ -1058,6 +1091,57 @@ export const CHECKS: Check[] = [
       if (page.url() !== previous) {
         fail(`after closing the viewer, one Back went to ${page.url()}, not ${previous}.`);
       }
+    },
+  },
+  {
+    // #492: the slideshow brought its current thumbnail into view with scrollIntoView, which
+    // scrolls the page too, so a species page opened part-way down on a phone. The page must
+    // stay at the top when it loads, and must not move when the photo changes later while the
+    // strip is off screen. The strip itself must still follow the current photo.
+    name: 'species factsheet: the thumbnail strip scrolls by itself, never the page',
+    async run({ page, origin }) {
+      const slug = pickSlideshowSpeciesSlug(SITE_DIR);
+      await page.setViewportSize({ width: 360, height: 650 });
+      await page.goto(`${origin}/species/${slug}/`, { waitUntil: 'load' });
+      const thumbs = page.locator('pnwm-image-slideshow .thumbnail');
+      try {
+        await thumbs.nth(1).waitFor({ state: 'attached' });
+      } catch {
+        fail(`/species/${slug}/ shows fewer than two thumbnails, so this check cannot test scrolling them.`);
+      }
+      // A smooth scroll takes several frames, so wait until the position has held still.
+      const settled = async (): Promise<number> => {
+        let last = -1;
+        for (;;) {
+          await page.waitForTimeout(500);
+          const now = (await page.evaluate('window.scrollY')) as number;
+          if (now === last) return now;
+          last = now;
+        }
+      };
+      const onLoad = await settled();
+      if (onLoad !== 0) fail(`the page scrolled itself to ${onLoad}px on load.`);
+
+      // Photographs are blocked here, so give the thumbnails a width of their own, enough that
+      // the strip overflows and the last one is out of its view. Then choose it from a script,
+      // because Playwright's own click would first scroll the page to it.
+      const stripTop = await thumbs.first().evaluate((thumb: Thumbnail) => {
+        for (const button of thumb.parentElement.children) button.style.width = '200px';
+        return thumb.parentElement.getBoundingClientRect().top;
+      });
+      if (!(stripTop >= 650)) fail(`the thumbnail strip is on screen (top at ${stripTop}px), so this check cannot test leaving the page alone.`);
+      const insideStrip = (): Promise<boolean> =>
+        thumbs.last().evaluate((thumb: Thumbnail) => {
+          const strip = thumb.parentElement.getBoundingClientRect();
+          const box = thumb.getBoundingClientRect();
+          return box.left >= strip.left - 1 && box.right <= strip.right + 1;
+        });
+      if (await insideStrip()) fail(`the last thumbnail is already in the strip's view, so this check cannot test scrolling to it.`);
+      await thumbs.last().evaluate((thumb: Thumbnail) => thumb.click());
+      const after = await settled();
+      if (after !== 0) fail(`choosing another photo scrolled the page to ${after}px.`);
+      const inStrip = await insideStrip();
+      if (!inStrip) fail(`the strip did not scroll to the chosen thumbnail.`);
     },
   },
   {
