@@ -1,6 +1,6 @@
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { searchStatus, nextOptionIndex, optionsHtml, listMaxHeight, scrollToTopOfVisible } from './site-search.ts';
+import { searchStatus, nextOptionIndex, optionsHtml, listMaxHeight, scrollToTopOfVisible, initSiteSearch } from './site-search.ts';
 
 test('searchStatus: no results', () => {
   assert.equal(searchStatus('xyz', 0, 0), 'No results found.');
@@ -65,4 +65,126 @@ test('scrollToTopOfVisible: how far to scroll to leave a small gap above the box
   assert.equal(scrollToTopOfVisible(-100, 0), -108);
   // With the keyboard up, the visible area can begin below the top of the layout window.
   assert.equal(scrollToTopOfVisible(436, 200), 228);
+});
+
+/** Just enough of an element for initSiteSearch: listeners, a few properties and focus. */
+class FakeElement extends EventTarget {
+  value = '';
+  hidden = false;
+  innerHTML = '';
+  textContent = '';
+  style = { maxHeight: '' };
+  dataset: Record<string, string> = {};
+  #focus: (el: FakeElement) => void;
+  constructor(focus: (el: FakeElement) => void) {
+    super();
+    this.#focus = focus;
+  }
+  focus() { this.#focus(this); }
+  blur() {}
+  setAttribute() {}
+  removeAttribute() {}
+  querySelectorAll() { return []; }
+  getBoundingClientRect() { return { top: 0, bottom: 0 }; }
+}
+
+/** A stand-in Pagefind, loaded the way the real one is: by importing a URL. */
+const PAGEFIND_STUB = 'data:text/javascript,' + encodeURIComponent(
+  'export const options = async () => {}; export const search = q => globalThis.fakePagefindSearch(q);',
+);
+
+/** Lets promise continuations run. setImmediate is not one of the mocked timers. */
+const settle = () => new Promise(resolve => setImmediate(resolve));
+
+/** initSiteSearch on a fake page, with each search held until the test finishes it. */
+async function startSearch(t: TestContext) {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let focused: FakeElement | undefined;
+  const element = () => new FakeElement(el => { focused = el; });
+  const container = element();
+  container.dataset['pagefindUrl'] = PAGEFIND_STUB;
+  const input = element();
+  const results = element();
+  results.hidden = true;
+  const elements: Record<string, FakeElement> = {
+    '#site-search': container,
+    '.site-search-input': input,
+    '#site-search-results': results,
+    '#site-search-listbox': element(),
+  };
+  const searches = new Map<string, () => void>();
+  const globals = {
+    document: {
+      get activeElement() { return focused; },
+      querySelector: (selector: string) => elements[selector] ?? null,
+      createElement: element,
+      addEventListener() {},
+    },
+    window: { matchMedia: () => Object.assign(new EventTarget(), { matches: false }), addEventListener() {} },
+    fakePagefindSearch: (query: string) =>
+      new Promise(resolve => searches.set(query, () => resolve({ results: [] }))),
+  };
+  for (const [name, value] of Object.entries(globals)) {
+    Object.defineProperty(globalThis, name, { value, configurable: true });
+  }
+  t.after(() => {
+    for (const name of Object.keys(globals)) Reflect.deleteProperty(globalThis, name);
+  });
+  await initSiteSearch();
+  input.focus();
+  return {
+    type(value: string) {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    },
+    /** Sends a keydown to the input and returns the event, to see what the handler did. */
+    press(init: { key: string; isComposing?: boolean; keyCode?: number }) {
+      const event = Object.assign(new Event('keydown', { cancelable: true }), init);
+      input.dispatchEvent(event);
+      return event;
+    },
+    /** Lets the 200ms wait after a keystroke run out. */
+    pause: () => t.mock.timers.tick(200),
+    async finish(query: string) {
+      const resolve = searches.get(query);
+      assert.ok(resolve, `no search for ${query} is waiting`);
+      resolve();
+      await settle();
+    },
+    inInput: () => focused === input,
+    onResults: () => focused === results,
+  };
+}
+
+test('Enter before the results arrive moves focus to them once they are in', async t => {
+  const page = await startSearch(t);
+  page.type('luna');
+  page.press({ key: 'Enter' }); // before the debounce timer has fired
+  assert.ok(page.inInput(), 'focus waits for the results');
+  await page.finish('luna');
+  assert.ok(page.onResults());
+});
+
+test('an older search finishing does not take focus from a reader who typed on after Enter', async t => {
+  const page = await startSearch(t);
+  page.type('lun');
+  page.press({ key: 'Enter' });
+  page.type('luna');
+  page.pause();
+  await page.finish('luna'); // the newer query's results arrive first
+  await page.finish('lun');
+  assert.ok(page.inInput());
+});
+
+test('a key pressed while an input method is composing is left alone', async t => {
+  const page = await startSearch(t);
+  page.type('luna');
+  page.pause();
+  await page.finish('luna');
+  for (const init of [{ key: 'Enter', isComposing: true }, { key: 'Enter', keyCode: 229 }]) {
+    const event = page.press(init);
+    await settle();
+    assert.equal(event.defaultPrevented, false);
+    assert.ok(page.inInput());
+  }
 });

@@ -1049,6 +1049,10 @@ export const CHECKS: Check[] = [
       if (await results.isVisible()) fail('Escape on a result did not close the list.');
       if (!(await page.evaluate(inInput))) fail('Escape on a result did not return focus to the input.');
 
+      // Enter that confirms an input method's candidate is not the end of typing.
+      await input.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
+      if (!(await page.evaluate(inInput))) fail('Enter during input-method composition took focus off the input.');
+
       await input.press('Enter');
       await results.waitFor({ state: 'visible' });
       await page.mouse.click(5, 640);

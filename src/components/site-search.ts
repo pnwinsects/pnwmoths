@@ -213,6 +213,8 @@ export async function initSiteSearch(root: ParentNode = document): Promise<void>
   // True once the reader closes the list (Escape, Tab, a click elsewhere), until they type
   // or return to the field. A search finishing after that must not reopen it.
   let dismissed = false;
+  // Counts the input events, so that a wait can tell whether the reader typed during it.
+  let edits = 0;
 
   const close = () => {
     dismissed = true;
@@ -246,14 +248,16 @@ export async function initSiteSearch(root: ParentNode = document): Promise<void>
   /** The reader has finished typing: take focus off the input and leave the results up. */
   const finishTyping = async () => {
     dismissed = false;
+    const pressedAt = edits;
     // Enter can arrive before the results do. Search now, and move once they are in,
     // because an empty list that is still hidden cannot take focus.
     if (stale) {
       clearTimeout(debounceTimer);
       await doSearch();
     }
-    // Meanwhile the reader may have typed on, closed the list or left.
-    if (stale || dismissed || document.activeElement !== input) return;
+    // Meanwhile the reader may have typed on, closed the list or left. `stale` alone does
+    // not show typing: the newer query's results may already be in.
+    if (edits !== pressedAt || stale || dismissed || document.activeElement !== input) return;
     if (!input.value.trim()) {
       input.blur();
       return;
@@ -265,6 +269,7 @@ export async function initSiteSearch(root: ParentNode = document): Promise<void>
   };
 
   input.addEventListener('input', () => {
+    edits++;
     latest++; // any search already running is now for an old query
     stale = true;
     dismissed = false;
@@ -274,6 +279,9 @@ export async function initSiteSearch(root: ParentNode = document): Promise<void>
   });
 
   input.addEventListener('keydown', e => {
+    // A key pressed while an input method is composing (Japanese, Chinese, Korean) belongs
+    // to it: Enter there confirms a candidate. 229 covers browsers that do not set isComposing.
+    if (e.isComposing || e.keyCode === 229) return;
     const count = options().length;
     switch (e.key) {
       case 'ArrowDown':
