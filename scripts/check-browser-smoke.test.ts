@@ -10,6 +10,8 @@ import {
   parsePlottedCount,
   parseResultCount,
   parseTimeout,
+  pickDeepZoomSpeciesSlug,
+  pickPlainPhotoSpeciesSlug,
   pickSlideshowSpeciesSlug,
   pickSpeciesSlug,
   resolveRequestPath,
@@ -201,6 +203,53 @@ describe('pickSlideshowSpeciesSlug', () => {
     writePage('zzz-three', 3);
     writePage('mmm-three', 3);
     assert.equal(pickSlideshowSpeciesSlug(root), 'mmm-three');
+  });
+});
+
+describe('the deep-zoom and plain-photograph pickers', () => {
+  let root: string;
+
+  // Writes a species page whose slideshow holds these photographs: 't' tiled, 'p' plain.
+  const writePage = (slug: string, highRes: boolean, photos: string): void => {
+    mkdirSync(join(root, 'species', slug), { recursive: true });
+    const figures = [...photos]
+      .map((kind) => `<figure>\n  <img src="x.webp"\n    ${kind === 't' ? 'data-tiles-path="a/b"' : ''}>\n</figure>\n`)
+      .join('');
+    writeFileSync(
+      join(root, 'species', slug, 'index.html'),
+      `<pnwm-image-slideshow slug="${slug}"\n  ${highRes ? 'high-res-available\n  cdn-base-url="x"' : ''}\n  >${
+        figures || '<figure><div>No photos on file</div></figure>'}</pnwm-image-slideshow>`,
+    );
+  };
+
+  before(() => {
+    root = mkdtempSync(join(tmpdir(), 'pnwm-smoke-zoom-'));
+  });
+
+  after(() => rmSync(root, { recursive: true, force: true }));
+
+  it('throws when no page qualifies', () => {
+    writePage('aaa-none', false, '');
+    // One tiled photograph, or a plain one before the second, leaves nothing to step between.
+    writePage('aaa-one-tile', true, 't');
+    writePage('aaa-plain-second', true, 'tpt');
+    assert.throws(() => pickDeepZoomSpeciesSlug(root), /two deep-zoom photographs/);
+    assert.throws(() => pickPlainPhotoSpeciesSlug(root), /no deep-zoom ones/);
+  });
+
+  it('picks the page with the most tiled photographs, alphabetically among ties', () => {
+    writePage('bbb-two', true, 'tt');
+    writePage('ccc-many-plain', true, 'ttppppp');
+    writePage('zzz-three', true, 'ttt');
+    writePage('mmm-three', true, 'ttt');
+    assert.equal(pickDeepZoomSpeciesSlug(root), 'mmm-three');
+  });
+
+  it('picks the untiled page with the most photographs, alphabetically among ties', () => {
+    writePage('nnn-one', false, 'p');
+    writePage('yyy-two', false, 'pp');
+    writePage('ooo-two', false, 'pp');
+    assert.equal(pickPlainPhotoSpeciesSlug(root), 'ooo-two');
   });
 });
 

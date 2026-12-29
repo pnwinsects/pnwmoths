@@ -191,30 +191,86 @@ export function pickGlossarySlug(siteDir: string): string {
   return best.slug;
 }
 
+interface SlideshowPage {
+  slug: string;
+  /** Whether the page offers the deep-zoom viewer. */
+  highRes: boolean;
+  /** One entry for each photograph, in page order: whether it is tiled for deep zoom. */
+  tiled: boolean[];
+}
+
+/**
+ * What each built species page puts in its slideshow. A figure with no `<img>` is the
+ * "No photos on file" notice and is not counted as a photograph.
+ */
+function readSlideshowPages(siteDir: string): SlideshowPage[] {
+  const speciesDir = join(siteDir, 'species');
+  if (!existsSync(speciesDir)) {
+    throw new Error(`no species/ directory in ${siteDir} — run the build first`);
+  }
+  const pages: SlideshowPage[] = [];
+  for (const entry of readdirSync(speciesDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const page = join(speciesDir, entry.name, 'index.html');
+    if (!existsSync(page)) continue;
+    const slideshow = /<pnwm-image-slideshow(?=[\s>])([^>]*)>([\s\S]*?)<\/pnwm-image-slideshow>/.exec(
+      readFileSync(page, 'utf8'),
+    );
+    if (!slideshow) continue;
+    const images = slideshow[2]!.match(/<figure[^>]*>\s*<img\b[^>]*>/g) ?? [];
+    pages.push({
+      slug: entry.name,
+      highRes: /\shigh-res-available(?=[\s=]|$)/.test(slideshow[1]!),
+      tiled: images.map((img) => /\sdata-tiles-path="[^"]/.test(img)),
+    });
+  }
+  return pages;
+}
+
+/** The page with the highest score above zero. Ties break alphabetically, so the choice is stable across machines. */
+function highestScoring(pages: SlideshowPage[], score: (page: SlideshowPage) => number): string | null {
+  let best: { slug: string; score: number } | null = null;
+  for (const page of pages) {
+    const value = score(page);
+    if (value <= 0) continue;
+    if (!best || value > best.score || (value === best.score && page.slug < best.slug)) {
+      best = { slug: page.slug, score: value };
+    }
+  }
+  return best?.slug ?? null;
+}
+
 /**
  * The species whose built page has the most photographs in its slideshow, for the check that
  * needs a thumbnail strip: `pickSpeciesSlug` counts records, so its species may have only one.
  */
 export function pickSlideshowSpeciesSlug(siteDir: string): string {
-  const speciesDir = join(siteDir, 'species');
-  if (!existsSync(speciesDir)) {
-    throw new Error(`no species/ directory in ${siteDir} — run the build first`);
-  }
-  let best: { slug: string; figures: number } | null = null;
-  for (const entry of readdirSync(speciesDir, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    const page = join(speciesDir, entry.name, 'index.html');
-    if (!existsSync(page)) continue;
-    const slideshow = /<pnwm-image-slideshow[\s>][\s\S]*?<\/pnwm-image-slideshow>/.exec(readFileSync(page, 'utf8'));
-    const figures = slideshow?.[0].match(/<figure[^>]*>\s*<img\b/g)?.length ?? 0;
-    if (figures < 2) continue;
-    // Ties break alphabetically so the choice is stable across machines.
-    if (!best || figures > best.figures || (figures === best.figures && entry.name < best.slug)) {
-      best = { slug: entry.name, figures };
-    }
-  }
-  if (!best) throw new Error(`no species page with two or more slideshow photographs under ${siteDir}`);
-  return best.slug;
+  const slug = highestScoring(readSlideshowPages(siteDir), ({ tiled }) => (tiled.length < 2 ? 0 : tiled.length));
+  if (!slug) throw new Error(`no species page with two or more slideshow photographs under ${siteDir}`);
+  return slug;
+}
+
+/**
+ * The species with the most deep-zoom photographs, among those whose slideshow starts with
+ * two of them, so that the check can open the deep-zoom viewer and step to a second one.
+ * Derived from the build for the same reason as `pickSpeciesSlug`.
+ */
+export function pickDeepZoomSpeciesSlug(siteDir: string): string {
+  const slug = highestScoring(readSlideshowPages(siteDir), ({ highRes, tiled }) =>
+    highRes && tiled[0] && tiled[1] ? tiled.filter(Boolean).length : 0,
+  );
+  if (!slug) throw new Error(`no species page under ${siteDir} starts with two deep-zoom photographs`);
+  return slug;
+}
+
+/**
+ * The species with the most photographs among those with none tiled for deep zoom, for the
+ * check that such a page still opens a photograph as a plain image.
+ */
+export function pickPlainPhotoSpeciesSlug(siteDir: string): string {
+  const slug = highestScoring(readSlideshowPages(siteDir), ({ highRes, tiled }) => (highRes ? 0 : tiled.length));
+  if (!slug) throw new Error(`no species page under ${siteDir} has photographs but no deep-zoom ones`);
+  return slug;
 }
 
 /**
@@ -342,10 +398,11 @@ export function isCancelledPageFade(err: Error): boolean {
  *
  * The cost is a fidelity gap worth stating: every page under test runs with its
  * images broken, a state production never has. No assertion here may depend on
- * an image having loaded. Where that becomes limiting (the OSD deep-zoom viewer
- * is the live example, issue #318), the fix is to FULFIL those requests from
- * local bytes rather than to allow real network — same-origin makes that a
- * path mapping, not an origin override.
+ * a CDN image having loaded. The deep-zoom check is the nearest to that limit:
+ * it requires that the viewer is constructed and not that tiles load (ADR 0035,
+ * amendment of 2026-12-29). If a check ever needs the bytes, the fix is to
+ * FULFIL the request from local ones rather than to allow real network —
+ * same-origin makes that a path mapping, not an origin override.
  */
 async function openPage(
   browser: Browser,
@@ -400,6 +457,10 @@ interface HasAttributes {
 }
 interface HasTextContent {
   textContent: string | null;
+}
+interface LoadedImage {
+  complete: boolean;
+  naturalWidth: number;
 }
 interface Box {
   getBoundingClientRect(): { top: number; left: number; right: number };
@@ -1125,6 +1186,103 @@ export const CHECKS: Check[] = [
       await page.goBack();
       if (page.url() !== previous) {
         fail(`after closing the viewer, one Back went to ${page.url()}, not ${previous}.`);
+      }
+    },
+  },
+  {
+    // #318 (ADR 0035, amendment of 2026-12-29): the deep-zoom viewer is built by a
+    // component, from a library it loads only when asked, so a frozen or broken component
+    // leaves an empty box. The requirement is that the viewer is constructed and asks for
+    // the right tiles, NOT that any tile loads: the tiles are on the CDN, which the fixture
+    // blocks, and a page only offers tiles the upload manifest records as uploaded.
+    name: 'deep zoom: a tiled photograph opens in OpenSeadragon, and an untiled one as a plain image',
+    async run({ page, origin }) {
+      const requested: string[] = [];
+      page.on('request', (request) => requested.push(request.url()));
+
+      const slideshow = page.locator('pnwm-image-slideshow');
+      const trigger = slideshow.locator('.slide-trigger');
+      const container = slideshow.locator('#osd-viewer .openseadragon-container');
+      const expectCanvas = async (when: string): Promise<void> => {
+        try {
+          await container.locator('.openseadragon-canvas canvas').waitFor({ state: 'visible' });
+        } catch {
+          fail(`${when}, the viewer holds no OpenSeadragon canvas: the deep-zoom viewer was not constructed.`);
+        }
+      };
+
+      const slug = pickDeepZoomSpeciesSlug(SITE_DIR);
+      await page.goto(`${origin}/species/${slug}/`, { waitUntil: 'load' });
+      const cdn = await slideshow.getAttribute('cdn-base-url');
+      const tiles = slideshow.locator(':scope > figure > img[data-tiles-path]');
+      const descriptor = async (nth: number): Promise<string> =>
+        new URL(`${cdn}/${await tiles.nth(nth).getAttribute('data-tiles-path')}.dzi`).href;
+      const expectRequest = async (url: string, when: string): Promise<void> => {
+        const deadline = Date.now() + TIMEOUT_MS;
+        while (!requested.includes(url)) {
+          if (Date.now() > deadline) {
+            fail(`${when}, the viewer never asked for ${url}.\n      It asked for: ${
+              JSON.stringify(requested.filter((r) => r.endsWith('.dzi')))}`);
+          }
+          await page.waitForTimeout(50);
+        }
+      };
+
+      await trigger.click();
+      await expectCanvas(`opening the viewer on ${slug}`);
+      await expectRequest(await descriptor(0), `opening the viewer on ${slug}`);
+      // The viewer's own element, held so that later steps can tell whether the viewer on
+      // screen is this one or another. A count of one cannot.
+      const first = await container.elementHandle();
+      const isFirst = async (): Promise<boolean> =>
+        page.evaluate(([before, now]) => before === now, [first, await container.elementHandle()]);
+
+      // The buttons are pictures OpenSeadragon fetches from the folder the page names
+      // (/osd-images/, which the fixture serves). Without them the buttons are invisible.
+      for (const title of ['Zoom in', 'Zoom out', 'Go home']) {
+        const image = slideshow.locator(`#osd-viewer [title="${title}"] img`).first();
+        try {
+          await page.waitForFunction(
+            (img: LoadedImage) => img.complete && img.naturalWidth > 0,
+            await image.elementHandle(),
+          );
+        } catch {
+          fail(`the deep-zoom viewer has no "${title}" button with a picture that loaded.`);
+        }
+      }
+
+      // Stepping points the one viewer at the next photograph.
+      await slideshow.locator('.lightbox-next').click();
+      await expectRequest(await descriptor(1), 'after "Next photo"');
+      const viewers = await container.count();
+      if (viewers !== 1) fail(`after "Next photo" there are ${viewers} OpenSeadragon viewers, not 1.`);
+      if (!(await isFirst())) fail(`"Next photo" replaced the OpenSeadragon viewer instead of reusing it.`);
+
+      // Closing destroys the viewer, so opening again has to construct another.
+      await slideshow.locator('.lightbox-close').click();
+      await slideshow.locator('.lightbox').waitFor({ state: 'detached' });
+      await trigger.click();
+      await expectCanvas('opening the viewer a second time');
+      if (await isFirst()) {
+        fail(`opening the viewer a second time brought back the old OpenSeadragon viewer, not a new one.`);
+      }
+
+      const plain = pickPlainPhotoSpeciesSlug(SITE_DIR);
+      await page.goto(`${origin}/species/${plain}/`, { waitUntil: 'load' });
+      requested.length = 0;
+      await trigger.click();
+      try {
+        // Attached, not visible: the photograph is on the CDN, so it never loads here.
+        await slideshow.locator('.lightbox > img').waitFor({ state: 'attached' });
+      } catch {
+        fail(`${plain} has no deep-zoom photographs, but its viewer did not show a plain image.`);
+      }
+      if ((await slideshow.locator('#osd-viewer, .openseadragon-container').count()) !== 0) {
+        fail(`${plain} has no deep-zoom photographs, but the viewer built a deep-zoom viewer.`);
+      }
+      const asked = requested.filter((url) => url.endsWith('.dzi'));
+      if (asked.length > 0) {
+        fail(`${plain} has no deep-zoom photographs, but the viewer asked for ${asked.join(', ')}.`);
       }
     },
   },

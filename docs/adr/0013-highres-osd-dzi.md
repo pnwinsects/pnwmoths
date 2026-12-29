@@ -20,6 +20,9 @@ Bunny CDN, produced by a **resumable, manifest-driven, idempotent local pipeline
 `data/species-photos.json`) gates the OSD viewer in the factsheet lightbox; a one-species E2E
 pilot preceded the bulk run (v2.2).
 
+*A browser check now opens this viewer on every build in CI; what it requires, which does not include
+tiles loading, is in [ADR 0035](0035-browser-smoke-gate.md), amendment of 2026-12-29.*
+
 ## Consequences
 
 - Deep-zoom works with no image server; the browser fetches pre-tiled WebP DZI directly from the CDN.
