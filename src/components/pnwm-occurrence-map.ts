@@ -149,18 +149,26 @@ class PnwmOccurrenceMap extends LitElement {
       }
     }
 
+    const emptyMsg = container.querySelector('.pnwm-map-empty');
     if (markers.length > 0) {
       this._fitToRecords();
       this._recordsControl!.addTo(this._map!);
+      emptyMsg?.remove();
     } else {
       // With no records plotted there is nothing to return to.
       this._recordsControl!.remove();
       // Show empty state
-      const emptyMsg = container.querySelector('.pnwm-map-empty');
       if (!emptyMsg) {
         const msg = document.createElement('p');
         msg.className = 'pnwm-map-empty';
-        msg.style.cssText = 'position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:var(--pico-muted-color)';
+        // Without a z-index Leaflet's panes, and so the map tiles, are drawn over the
+        // message. The background keeps it readable over them, and a drag that starts
+        // on it still moves the map.
+        msg.style.cssText =
+          'position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:800;' +
+          'width:max-content;max-width:80%;margin:0;padding:0.5rem 0.75rem;text-align:center;' +
+          'border-radius:var(--pico-border-radius);background:var(--pico-background-color);' +
+          'color:var(--pico-muted-color);pointer-events:none';
         msg.textContent = 'No occurrence records match the current filters.';
         container.style.position = 'relative';
         container.appendChild(msg);
