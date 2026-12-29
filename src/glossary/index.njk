@@ -22,7 +22,9 @@ section {
 }
 /* On a narrow screen a floated illustration left about 84px for the words beside it (#496), so
    the illustration goes under its definition, and the definition's indent shrinks. The markup
-   keeps the figure first, which the float above needs, so "order" moves it below the text. */
+   keeps the figure first, which the float above needs, so "order" moves it below the text.
+   Each child of a flex box gets its own row, so the definition is wrapped in one <span>: a link
+   or italics inside it stays in the sentence. */
 @media (max-width: 768px) {
   dd {
     display: flex;
@@ -63,7 +65,7 @@ section {
               {% endif %}
             </figure>
           {% endif %}
-          {{ term.definition }}
+          <span>{{ term.definition }}</span>
         </dd>
       {% endfor %}
     </dl>

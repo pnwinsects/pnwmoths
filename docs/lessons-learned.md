@@ -243,6 +243,8 @@ cost a debugging cycle to discover.
   phone, where the thumbnail strip is below the screen (#492). A desktop window is tall enough
   that nobody saw it. To move one box, scroll that box: compare the two rectangles and call
   `scrollBy` on the container. The smoke check loads the page in a phone-sized window.
+  Call `scrollBy` even when the distance is zero: that stops a smooth scroll still under way,
+  which would otherwise carry on and hide what the reader has just picked.
 
 - **A view transition delays a Lit change by a frame, and that breaks tests holding a
   handle.** `withViewTransition` (`src/components/view-transitions.ts`, ADR 0066) runs a

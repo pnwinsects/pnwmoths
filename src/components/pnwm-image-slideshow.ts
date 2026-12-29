@@ -270,7 +270,9 @@ export class PnwmImageSlideshow extends LitElement {
     const box = thumb.getBoundingClientRect();
     // How far the thumbnail sticks out: negative to the left, positive to the right.
     const left = Math.min(0, box.left - view.left) + Math.max(0, box.right - view.right);
-    if (left !== 0) strip.scrollBy({ left, behavior: this._scrollBehavior() });
+    // Called even when "left" is 0: that stops a smooth scroll of the strip still under way, which
+    // would otherwise carry on and hide a thumbnail the reader has just picked.
+    strip.scrollBy({ left, behavior: this._scrollBehavior() });
   }
 
   _handleKeydown(e: KeyboardEvent): void {

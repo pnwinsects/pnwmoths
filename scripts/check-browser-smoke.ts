@@ -171,6 +171,32 @@ export function pickSpeciesSlug(siteDir: string): string {
 }
 
 /**
+ * The species whose built page has the most photographs in its slideshow, for the check that
+ * needs a thumbnail strip: `pickSpeciesSlug` counts records, so its species may have only one.
+ */
+export function pickSlideshowSpeciesSlug(siteDir: string): string {
+  const speciesDir = join(siteDir, 'species');
+  if (!existsSync(speciesDir)) {
+    throw new Error(`no species/ directory in ${siteDir} — run the build first`);
+  }
+  let best: { slug: string; figures: number } | null = null;
+  for (const entry of readdirSync(speciesDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const page = join(speciesDir, entry.name, 'index.html');
+    if (!existsSync(page)) continue;
+    const slideshow = /<pnwm-image-slideshow[\s>][\s\S]*?<\/pnwm-image-slideshow>/.exec(readFileSync(page, 'utf8'));
+    const figures = slideshow?.[0].match(/<figure[^>]*>\s*<img\b/g)?.length ?? 0;
+    if (figures < 2) continue;
+    // Ties break alphabetically so the choice is stable across machines.
+    if (!best || figures > best.figures || (figures === best.figures && entry.name < best.slug)) {
+      best = { slug: entry.name, figures };
+    }
+  }
+  if (!best) throw new Error(`no species page with two or more slideshow photographs under ${siteDir}`);
+  return best.slug;
+}
+
+/**
  * Pull the plotted-record count out of the occurrence map's aria-label.
  *
  * The label is the component's own summary of what it drew ("… : 42 records
@@ -964,7 +990,8 @@ export const CHECKS: Check[] = [
     // stay at the top when it loads, and must not move when the photo changes later while the
     // strip is off screen. The strip itself must still follow the current photo.
     name: 'species factsheet: the thumbnail strip scrolls by itself, never the page',
-    async run({ page, origin, slug }) {
+    async run({ page, origin }) {
+      const slug = pickSlideshowSpeciesSlug(SITE_DIR);
       await page.setViewportSize({ width: 360, height: 650 });
       await page.goto(`${origin}/species/${slug}/`, { waitUntil: 'load' });
       const thumbs = page.locator('pnwm-image-slideshow .thumbnail');

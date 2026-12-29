@@ -10,6 +10,7 @@ import {
   parsePlottedCount,
   parseResultCount,
   parseTimeout,
+  pickSlideshowSpeciesSlug,
   pickSpeciesSlug,
   resolveRequestPath,
   serveSite,
@@ -169,6 +170,37 @@ describe('pickSpeciesSlug', () => {
   it('skips species directories with no parquet at all', () => {
     mkdirSync(join(root, 'species', 'zzzz-noparquet'), { recursive: true });
     assert.equal(pickSpeciesSlug(root), 'zzz-biggest');
+  });
+});
+
+describe('pickSlideshowSpeciesSlug', () => {
+  let root: string;
+
+  const writePage = (slug: string, photos: number, extra = ''): void => {
+    mkdirSync(join(root, 'species', slug), { recursive: true });
+    const figures = '<figure>\n  <img src="x.webp">\n</figure>\n'.repeat(photos);
+    writeFileSync(
+      join(root, 'species', slug, 'index.html'),
+      `<pnwm-image-slideshow slug="${slug}">${figures}</pnwm-image-slideshow>${extra}`,
+    );
+  };
+
+  before(() => {
+    root = mkdtempSync(join(tmpdir(), 'pnwm-smoke-slides-'));
+  });
+
+  after(() => rmSync(root, { recursive: true, force: true }));
+
+  it('throws when no page has two photographs', () => {
+    writePage('aaa-one', 1, '<figure><img src="y.webp"></figure>');
+    assert.throws(() => pickSlideshowSpeciesSlug(root), /two or more slideshow photographs/);
+  });
+
+  it('picks the page with the most photographs, alphabetically among ties', () => {
+    writePage('bbb-two', 2);
+    writePage('zzz-three', 3);
+    writePage('mmm-three', 3);
+    assert.equal(pickSlideshowSpeciesSlug(root), 'mmm-three');
   });
 });
 
