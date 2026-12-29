@@ -133,6 +133,58 @@ production upload.**
   rather than for breadth, but it should be read as a gap and not as coverage.
   [ADR 0013](0013-highres-osd-dzi.md) already wants a one-species E2E for the OSD viewer in the
   lightbox; that is the natural fourth and is not built here.
+  *Since then the gate has grown; the amendment of 2026-12-29 below says what it covers now.*
+
+## Amendment, 2026-12-29: what the deep-zoom check promises ([#318](https://github.com/pnwinsects/pnwmoths/issues/318))
+
+**The deep-zoom check requires that OpenSeadragon is constructed and its canvas appears when the
+viewer is opened on a tiled photograph. It does not require any tile to load.** Of the three options
+in the issue, this is the second.
+
+It asserts, in order: the canvas appears; the viewer asks for the shown photograph's `.dzi` file;
+the zoom in, zoom out and home buttons have their pictures, which the fixture serves from
+`/osd-images/`; "Next photo" makes the same viewer, not a rebuilt one, ask for the next `.dzi` file;
+opening the viewer again after closing it constructs a new one rather than bringing back the old; and a species with no tiled photographs shows a plain
+image, with no OpenSeadragon viewer and no `.dzi` request. Both species are chosen from the built
+pages, never pinned.
+
+Why no tiles:
+
+- The gate exists to catch a component that stops reacting, which is what
+  [#315](https://github.com/pnwinsects/pnwmoths/pull/315) was. Construction proves that the
+  component reacted.
+- Which tile sets the pages offer is already settled offline. `data/species-photos.json` lists only
+  the tiles that the upload manifest records as uploaded, and a test fails when the two disagree
+  ([ADR 0017](0017-reproducible-committed-artifacts.md)). `check-derivatives.ts`
+  ([ADR 0022](0022-pregenerated-image-derivatives.md)) checks in the same way for the smaller copies
+  of each tile set's thumbnail. Neither asks the CDN whether the tiles themselves are still there;
+  `npm run cdn:inventory`, run by hand, compares the manifest with what the CDN holds.
+- Serving tiles from the fixture would mean image files in the repository, which
+  [ADR 0007](0007-bunny-cdn-images.md) rules out.
+- Letting requests through to the CDN would let a brief CDN fault fail a pull request.
+
+So the check does not show that a reader sees a moth. It would pass with tiles that are missing,
+corrupt or refused by the CDN's cross-origin rules, and it says nothing about what the viewer shows
+when a tile set cannot be opened.
+
+**What the gate covers now.** The list under Consequences dates from 2026-08-16. As of this
+amendment, for the components it named:
+
+- `pnwm-image-slideshow` is covered: opening and closing with Back, the thumbnail strip, and the
+  deep-zoom check above.
+- `pnwm-plate-viewer` is covered by the touch check on a plate page.
+- `pnwm-checklist-filter` is covered only as far as drawing its controls after its data arrives,
+  which the check of Back on the checklist waits for. No check chooses a state or county.
+- `pnwm-filter-bar`, `pnwm-phenology-chart` and `pnwm-analytics-dashboard` have no check.
+  `pnwm-occurrence-popup` has none either.
+
+**The August reproduction no longer reproduces.** Consequences says that reverting `src/components`
+and `tsconfig.json` to `4eb8c2f1^` brings the #315 bundle back. On 2026-12-29, with vite 8.4.0,
+that build emits no class fields: the map, Browse and Identify narrowing checks pass, and the
+checks that fail mostly ask for features those old components do not have. To see the bug today,
+remove `declare` from a component's fields and set `useDefineForClassFields` to `true` in
+`tsconfig.browser.json`. Done to `pnwm-image-slideshow`, that makes the deep-zoom check fail because
+no viewer is constructed.
 
 ## Alternatives rejected
 
