@@ -51,5 +51,4 @@ jobs:
       # Requests each photograph the pull request adds and fails if the CDN does
       # not have it (scripts/check-new-photos.ts, #506).
       - name: Check new CDN image URLs
-        if: steps.changed-data.outputs.any_changed == 'true'
         run: npm run verify:new-photos
