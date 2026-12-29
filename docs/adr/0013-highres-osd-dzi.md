@@ -23,6 +23,18 @@ pilot preceded the bulk run (v2.2).
 *A browser check now opens this viewer on every build in CI; what it requires, which does not include
 tiles loading, is in [ADR 0035](0035-browser-smoke-gate.md), amendment of 2026-12-29.*
 
+## Amendment, 2026-12-29: a tile set that cannot be opened ([#509](https://github.com/pnwinsects/pnwmoths/issues/509))
+
+When a photograph's `.dzi` description cannot be loaded, the lightbox shows that photograph as a
+plain image, as it does one with no tiles, instead of OpenSeadragon's error message. The image is
+the one the species page's main slot shows (for a tiled photograph, the 530px copy of the tile set's
+thumbnail), which is kept apart from the tiles on the CDN. It stays plain until the viewer is closed,
+so that stepping back to it does not flash the error or ask again; opening the viewer again tries
+again. A viewer that has not finished opening is destroyed, not given the next tile set, because
+OpenSeadragon 6.1 does not drop a request when `open()` is called again: the earlier one's failure
+is then raised over the later photograph. So `viewer.open()` reuses a viewer (below) only once it has
+opened. Tiles that fail after their description has loaded are not handled.
+
 ## Consequences
 
 - Deep-zoom works with no image server; the browser fetches pre-tiled WebP DZI directly from the CDN.
