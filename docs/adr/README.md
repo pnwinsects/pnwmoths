@@ -35,8 +35,8 @@ product is and who it's for, see [PRODUCT.md](../../PRODUCT.md).
 | [0024](0024-html-validity-gate.md) | `build:check-html` fails the build on a malformed or unknown start tag in `_site/` | Accepted |
 | [0025](0025-manifest-locks.md) | Pipeline manifests guarded by a pid lock taken before the read; the sequential build and one-shot migrations are not | Accepted |
 | [0026](0026-inaturalist-project-sync.md) | iNaturalist records live in a separate, machine-owned `data/records-inat.csv`; reconciliation is destructive so it never touches the curator file | Accepted |
-| [0027](0027-no-link-check-cache.md) | The link check keeps no result cache — it still checks every link, but only its 35 external URLs were ever cacheable (internal links are `file://`, CDN images are excluded and manifest-checked) | Accepted |
-| [0028](0028-link-rot-reporting.md) | Broken external links reported to one self-closing GitHub issue, listed only after two consecutive weekly failures | Accepted |
+| [0027](0027-no-link-check-cache.md) | The link check keeps no result cache — it still checks every link, but only its 35 external URLs were ever cacheable (internal links are `file://`, CDN images are excluded and manifest-checked) | Accepted; superseded in part by 0069 |
+| [0028](0028-link-rot-reporting.md) | Broken external links reported to one self-closing GitHub issue, listed only after two consecutive weekly failures | Accepted; superseded in part by 0069 |
 | [0029](0029-removing-a-species.md) | Removing a species deletes its row and every record outright — not a move to the deny-list, and no tombstone redirect | Accepted |
 | [0030](0030-checklist-order-from-mpg.md) | Checklist order comes from the MPG taxon list, superseding the legacy-CMS nested-set extraction | Accepted; refined by 0061 and 0062 |
 | [0031](0031-checklist-page.md) | The Checklist is its own server-rendered page, not a mode of Browse; its list is excluded from the search index | Accepted |
@@ -77,3 +77,4 @@ product is and who it's for, see [PRODUCT.md](../../PRODUCT.md).
 | [0066](0066-view-transitions.md) | Changes on Identify and Browse, and moves between pages, are shown as view transitions, naming only what is on screen, and nothing moves under reduced motion | Accepted |
 | [0067](0067-photo-viewer-open-state-lives-in-history.md) | The photo viewer is open exactly when the current history entry says so, so Back closes it, and closing it any other way goes back one entry | Accepted |
 | [0068](0068-two-fingers-move-the-map-and-the-plate.md) | On a touch screen one finger scrolls the page and two move the occurrence map or plate viewer, with a hint on a one-finger drag; a mouse behaves as before, and the map has a button back to its records | Accepted |
+| [0069](0069-pr-build-checks-internal-links-only.md) | `npm run build` checks internal links only, outside links are left to the weekly report, and the advisory link check in the deploy workflows is removed | Accepted |

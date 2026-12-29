@@ -57,7 +57,7 @@ See [docs/lessons-learned.md](docs/lessons-learned.md) for the full set of build
 
 ```bash
 npm install
-npm run build       # build:data (CSV→DuckDB→Parquet) → vite (JS/CSS entries) → eleventy → copy-parquet → pagefind → link check → weight check
+npm run build       # build:data (CSV→DuckDB→Parquet) → vite (JS/CSS entries) → eleventy → copy-parquet → pagefind → weight check → internal link check
 npm test            # data pipeline + Lit component tests (node --test)
 npm run typecheck   # tsc --noEmit (both tsconfigs)
 npm run smoke:browser  # drives the built _site/ in headless Chrome (run after a build)
@@ -68,4 +68,4 @@ bundler actually emitted, which is where a component can render once and then fr
 other check still green ([ADR 0035](docs/adr/0035-browser-smoke-gate.md)). It sits outside
 `npm run build` on purpose, so the build stays offline and browser-free; CI runs it as its own step.
 
-Full step ordering lives in `package.json`; `build:site` produces and verifies `_site/`, `build` adds a blocking link check. See [CONTRIBUTING.md](CONTRIBUTING.md) for the Docker path and the required `BUNNY_STORAGE_PASSWORD` deploy secret. Deployment: push to `main` → additive Bunny upload (production, moths.pnwinsects.org); GitHub Pages is manual staging ([ADR 0008](docs/adr/0008-deploy-bunny-additive.md)).
+Full step ordering lives in `package.json`; `build:site` produces and verifies `_site/`, `build` adds a blocking check of internal links; outside links are checked only by the weekly link-rot workflow ([ADR 0069](docs/adr/0069-pr-build-checks-internal-links-only.md)). See [CONTRIBUTING.md](CONTRIBUTING.md) for the Docker path and the required `BUNNY_STORAGE_PASSWORD` deploy secret. Deployment: push to `main` → additive Bunny upload (production, moths.pnwinsects.org); GitHub Pages is manual staging ([ADR 0008](docs/adr/0008-deploy-bunny-additive.md)).
