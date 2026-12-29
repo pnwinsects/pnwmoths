@@ -1,6 +1,7 @@
-import { describe, it } from 'node:test';
+import { afterEach, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { PnwmImageSlideshow } from './pnwm-image-slideshow.ts';
+import { PnwmImageSlideshow, RECORD_DELAY_MS } from './pnwm-image-slideshow.ts';
+import { withViewerPhoto } from './viewer-history.ts';
 
 describe('lightbox layout', () => {
   it('stacks the image and credit vertically while centering them', () => {
@@ -81,20 +82,20 @@ describe('_nextImage / _prevImage', () => {
 
   it('advances through every slide, tiled or not, and re-syncs the viewer', () => {
     let synced = 0;
-    const ctx = { _images: [tiled, plain], _currentIndex: 0, _syncViewer: async () => { synced++; } };
+    const ctx = { _images: [tiled, plain], _currentIndex: 0, _syncViewer: async () => { synced++; }, _recordPhoto: () => {} };
     PnwmImageSlideshow.prototype._nextImage.call(ctx);
     assert.equal(ctx._currentIndex, 1);
     assert.equal(synced, 1);
   });
 
   it('wraps from the last slide back to the first', () => {
-    const ctx = { _images: [tiled, plain], _currentIndex: 1, _syncViewer: async () => {} };
+    const ctx = { _images: [tiled, plain], _currentIndex: 1, _syncViewer: async () => {}, _recordPhoto: () => {} };
     PnwmImageSlideshow.prototype._nextImage.call(ctx);
     assert.equal(ctx._currentIndex, 0);
   });
 
   it('wraps from the first slide back to the last', () => {
-    const ctx = { _images: [tiled, plain], _currentIndex: 0, _syncViewer: async () => {} };
+    const ctx = { _images: [tiled, plain], _currentIndex: 0, _syncViewer: async () => {}, _recordPhoto: () => {} };
     PnwmImageSlideshow.prototype._prevImage.call(ctx);
     assert.equal(ctx._currentIndex, 1);
   });
@@ -233,7 +234,7 @@ describe('view-to-label mapping', () => {
   });
 });
 
-describe('_closeLightbox', () => {
+describe('_hideLightbox', () => {
   it('closes the lightbox, tears down the OSD viewer, and removes inert from trapped elements', () => {
     let destroyed = false;
     const removed: string[] = [];
@@ -245,10 +246,11 @@ describe('_closeLightbox', () => {
       // Focus restore is deferred to the next render (the opener is inside the
       // still-inert .slideshow), so the context needs Lit's updateComplete.
       _lightboxOpener: null,
+      _cancelRecord: () => {},
       updateComplete: Promise.resolve(true),
     };
 
-    PnwmImageSlideshow.prototype._closeLightbox.call(ctx);
+    PnwmImageSlideshow.prototype._hideLightbox.call(ctx);
 
     assert.equal(ctx._lightboxOpen, false, 'lightbox should be marked closed');
     assert.equal(ctx._osdViewer, null, 'OSD viewer reference should be cleared');
@@ -263,9 +265,10 @@ describe('_closeLightbox', () => {
       _lightboxOpen: true,
       _inertedElements: [],
       _lightboxOpener: null,
+      _cancelRecord: () => {},
       updateComplete: Promise.resolve(true),
     };
-    assert.doesNotThrow(() => PnwmImageSlideshow.prototype._closeLightbox.call(ctx));
+    assert.doesNotThrow(() => PnwmImageSlideshow.prototype._hideLightbox.call(ctx));
     assert.equal(ctx._lightboxOpen, false);
   });
 
@@ -275,11 +278,11 @@ describe('_closeLightbox', () => {
       _osdViewer: null,
       _lightboxOpen: true,
       _inertedElements: [],
-      _lightboxOpener: { isConnected: true, focus: () => { focused = true; } },
+      _cancelRecord: () => {}, _lightboxOpener: { isConnected: true, focus: () => { focused = true; } },
       updateComplete: Promise.resolve(true),
     };
 
-    PnwmImageSlideshow.prototype._closeLightbox.call(ctx);
+    PnwmImageSlideshow.prototype._hideLightbox.call(ctx);
 
     assert.equal(focused, false, 'focus must not be restored before the render flushes');
     assert.equal(ctx._lightboxOpener, null, 'opener reference should be released synchronously');
@@ -294,14 +297,161 @@ describe('_closeLightbox', () => {
       _osdViewer: null,
       _lightboxOpen: true,
       _inertedElements: [],
-      _lightboxOpener: { isConnected: false, focus: () => { focused = true; } },
+      _cancelRecord: () => {}, _lightboxOpener: { isConnected: false, focus: () => { focused = true; } },
       updateComplete: Promise.resolve(true),
     };
 
-    PnwmImageSlideshow.prototype._closeLightbox.call(ctx);
+    PnwmImageSlideshow.prototype._hideLightbox.call(ctx);
     await Promise.resolve();
     await Promise.resolve();
     assert.equal(focused, false);
+  });
+});
+
+// A stand-in for the browser's history: `state` changes on back() only when the test says
+// the browser has got there.
+function fakeHistory(state: unknown) {
+  const fake = {
+    state, backs: 0, pushes: 0,
+    back() { this.backs++; },
+    pushState(next: unknown) { this.pushes++; this.state = next; },
+    replaceState(next: unknown) { this.state = next; },
+  };
+  Object.defineProperty(globalThis, 'history', { value: fake, configurable: true });
+  return fake;
+}
+
+describe('the viewer and the history entry', () => {
+  afterEach(() => {
+    mock.timers.reset();
+    Reflect.deleteProperty(globalThis, 'history');
+  });
+
+  const open = withViewerPhoto({ kept: 1 }, 'a-b', 0);
+
+  it('adds one entry when opened, keeping what the entry already holds', () => {
+    const fake = fakeHistory({ kept: 1 });
+    const ctx = { slug: 'a-b', _currentIndex: 2, _matchHistory: () => {} };
+    PnwmImageSlideshow.prototype._openLightbox.call(ctx);
+    assert.equal(fake.pushes, 1);
+    assert.deepEqual(fake.state, withViewerPhoto({ kept: 1 }, 'a-b', 2));
+  });
+
+  it('goes back once to close, however often it is asked before the browser gets there', () => {
+    const fake = fakeHistory(open);
+    const ctx = { slug: 'a-b', _goingBack: false, _writePhoto: () => {}, _hideLightbox: () => { throw new Error('popstate does the hiding'); } };
+    PnwmImageSlideshow.prototype._closeLightbox.call(ctx);
+    PnwmImageSlideshow.prototype._closeLightbox.call(ctx);
+    assert.equal(fake.backs, 1);
+  });
+
+  // A slideshow with the viewer open on the first photograph, using the real methods
+  // wherever no browser is needed.
+  const openViewer = () => {
+    const proto = PnwmImageSlideshow.prototype;
+    return {
+      slug: 'a-b', _images: [slide(), slide(), slide(), slide()], _currentIndex: 0,
+      _lightboxOpen: true, _goingBack: false, _recordTimer: null, _inertedElements: [],
+      _osdViewer: null, _lightboxOpener: null, updateComplete: Promise.resolve(true),
+      _syncViewer: async () => {},
+      _recordPhoto: proto._recordPhoto, _writePhoto: proto._writePhoto, _cancelRecord: proto._cancelRecord,
+      _hideLightbox: proto._hideLightbox, _matchHistory: proto._matchHistory,
+      _closeLightbox: proto._closeLightbox, _nextImage: proto._nextImage,
+      _openLightbox: proto._openLightbox,
+      async _showLightbox() { this._lightboxOpen = true; },
+    };
+  };
+
+  it('writes only the last photograph, once the reader stops stepping, adding no entry', () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    const fake = fakeHistory(open);
+    const writes = mock.method(fake, 'replaceState');
+    const ctx = openViewer();
+    for (let step = 0; step < 3; step++) {
+      ctx._nextImage();
+      mock.timers.tick(RECORD_DELAY_MS - 1);
+    }
+    assert.equal(writes.mock.callCount(), 0, 'each step restarts the delay');
+    mock.timers.tick(1);
+    assert.equal(writes.mock.callCount(), 1);
+    assert.deepEqual(fake.state, withViewerPhoto({ kept: 1 }, 'a-b', 3));
+    assert.equal(fake.pushes, 0);
+  });
+
+  it('writes at once when closing, so the entry holds the last photograph', () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    const fake = fakeHistory(open);
+    const ctx = openViewer();
+    ctx._nextImage();
+    ctx._closeLightbox();
+    assert.deepEqual(fake.state, withViewerPhoto({ kept: 1 }, 'a-b', 1));
+    assert.equal(fake.backs, 1);
+  });
+
+  it('drops a pending write when Back has changed the entry', () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    const fake = fakeHistory(open);
+    const ctx = openViewer();
+    ctx._nextImage();
+    fake.state = { kept: 1 };
+    ctx._matchHistory();
+    mock.timers.tick(RECORD_DELAY_MS);
+    assert.deepEqual(fake.state, { kept: 1 });
+    assert.equal(ctx._lightboxOpen, false);
+  });
+
+  it('never writes onto an entry that is not the viewer\'s', () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    const fake = fakeHistory(open);
+    const ctx = openViewer();
+    ctx._nextImage();
+    fake.state = { kept: 1 };
+    mock.timers.tick(RECORD_DELAY_MS);
+    assert.deepEqual(fake.state, { kept: 1 });
+  });
+
+  it('carries on when the browser refuses to replace the entry', () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    const fake = fakeHistory(open);
+    fake.replaceState = () => { throw new DOMException('too many calls', 'SecurityError'); };
+    const ctx = openViewer();
+    ctx._nextImage();
+    assert.doesNotThrow(() => mock.timers.tick(RECORD_DELAY_MS));
+    ctx._nextImage();
+    assert.doesNotThrow(() => ctx._closeLightbox());
+    assert.equal(fake.backs, 1);
+  });
+
+  it('opens and closes when the browser refuses to add an entry', () => {
+    const fake = fakeHistory({ kept: 1 });
+    fake.pushState = () => { throw new DOMException('too many calls', 'SecurityError'); };
+    const ctx = openViewer();
+    ctx._lightboxOpen = false;
+    ctx._openLightbox();
+    assert.equal(ctx._lightboxOpen, true);
+    ctx._closeLightbox();
+    assert.equal(ctx._lightboxOpen, false);
+    assert.equal(fake.backs, 0, 'there is no entry to go back from');
+    assert.deepEqual(fake.state, { kept: 1 });
+  });
+
+  it('hides the viewer on an entry that does not have it open', () => {
+    fakeHistory({ kept: 1 });
+    let hidden = false;
+    const ctx = { slug: 'a-b', _images: [slide()], _lightboxOpen: true, _cancelRecord: () => {},
+      _hideLightbox: () => { hidden = true; } };
+    PnwmImageSlideshow.prototype._matchHistory.call(ctx);
+    assert.equal(hidden, true);
+  });
+
+  it('shows the recorded photograph, or the last one if there are now fewer', () => {
+    fakeHistory(withViewerPhoto(null, 'a-b', 5));
+    let shown = 0;
+    const ctx = { slug: 'a-b', _images: [slide(), slide()], _currentIndex: 0, _lightboxOpen: false, _cancelRecord: () => {},
+      _showLightbox: async () => { shown++; } };
+    PnwmImageSlideshow.prototype._matchHistory.call(ctx);
+    assert.equal(ctx._currentIndex, 1);
+    assert.equal(shown, 1);
   });
 });
 

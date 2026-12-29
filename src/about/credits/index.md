@@ -205,7 +205,7 @@ institutions for providing access to their collections and/or databases
 - [Strickland Museum, University of Alberta](https://www.ualberta.ca/en/museums/museum-collections/eh-strickland-entomological-museum.html) (UASM)
 - [United States National Museum](https://naturalhistory.si.edu/research/entomology/collections-overview/lepidoptera) (USNM)
 - \*\*[University of British Columbia](https://beatymuseum.ubc.ca/research-2/collections/spencer-entomological-collection/) (UBC)
-- [Utah State University](https://www.biology.usu.edu/htm/research/insect-collection/) (EMUS)
+- [Utah State University](https://artsci.usu.edu/biology/research/insect-holdings/) (EMUS)
 - [Washington State Department of Agriculture](https://agr.wa.gov/departments/insects-pests-and-weeds) (WSDA)
 - \*[Western Washington University](https://www.biol.wwu.edu/biology/) (WWU)
 - \*\*[William F. Barr Museum, University of Idaho](https://www.uidaho.edu/agricultural-life-sciences/research-extension/entomology-museum) (WFBM)
