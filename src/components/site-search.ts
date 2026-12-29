@@ -34,6 +34,31 @@ function esc(s: string): string {
   return d.innerHTML;
 }
 
+/** The width at and below which theme.css gives the search its own row. Keep the two the same. */
+const NARROW_SCREEN = '(max-width: 768px)';
+
+/** The space left above the search box when the page scrolls it to the top. */
+const TOP_GAP = 8;
+
+/**
+ * How tall the results list may be on a narrow screen. `listTop` is where the list
+ * starts, which is the bottom edge of the search box, measured from the top of the
+ * visible area; `visibleHeight` is the height of that area, which an on-screen keyboard
+ * makes shorter than the window.
+ */
+export function listMaxHeight(listTop: number, visibleHeight: number): number {
+  return Math.max(0, Math.floor(Math.min(visibleHeight, visibleHeight - listTop)));
+}
+
+/**
+ * How far to scroll the page down so the search box sits just below the top of the
+ * visible area. `inputTop` and `visibleTop` are both measured from the top of the layout
+ * window, as getBoundingClientRect() and visualViewport.offsetTop report them.
+ */
+export function scrollToTopOfVisible(inputTop: number, visibleTop: number): number {
+  return inputTop - visibleTop - TOP_GAP;
+}
+
 /**
  * Where the highlight goes when ArrowDown or ArrowUp is pressed. `current` is -1 when
  * nothing is highlighted; the highlight wraps at both ends, as in the APG examples.
@@ -107,9 +132,52 @@ export async function initSiteSearch(root: ParentNode = document): Promise<void>
     }
   };
 
+  // On a phone the results open below the search box, where the on-screen keyboard is.
+  // So on a narrow screen the page scrolls the box to the top of what is visible, and
+  // the list is no taller than what is left below it (#493). The keyboard does not
+  // shrink the window, only window.visualViewport.
+  const narrow = window.matchMedia(NARROW_SCREEN);
+  const viewport = window.visualViewport;
+  const visibleTop = () => viewport?.offsetTop ?? 0;
+  const visibleHeight = () => viewport?.height ?? window.innerHeight;
+
+  const fitList = () => {
+    if (resultsEl.hidden) return;
+    resultsEl.style.maxHeight = narrow.matches
+      ? `${listMaxHeight(resultsEl.getBoundingClientRect().top - visibleTop(), visibleHeight())}px`
+      : '';
+  };
+
+  const bringToTop = () => {
+    if (!narrow.matches) return;
+    // 'instant' because theme.css makes scrolling smooth everywhere.
+    window.scrollBy({ top: scrollToTopOfVisible(input.getBoundingClientRect().top, visibleTop()), behavior: 'instant' });
+  };
+
+  // The height of the visible area in page pixels, which pinch-zooming leaves alone.
+  const unzoomedHeight = () => visibleHeight() * (viewport?.scale ?? 1);
+  let lastHeight = unzoomedHeight();
+
+  // The keyboard finishes opening after the input takes focus, so scroll again when the
+  // visible area changes size. A pinch-zoom also resizes it, and must not move the reader.
+  viewport?.addEventListener('resize', () => {
+    const height = unzoomedHeight();
+    const resized = Math.abs(height - lastHeight) > 2;
+    lastHeight = height;
+    if (resized && !resultsEl.hidden && document.activeElement === input) bringToTop();
+    fitList();
+  });
+  // Scrolling moves the list within the visible area, and so changes the room below it.
+  viewport?.addEventListener('scroll', fitList);
+  window.addEventListener('scroll', fitList, { passive: true });
+  narrow.addEventListener('change', fitList);
+
   /** Show or hide the drop-down. aria-expanded follows the listbox, not the "no results" note. */
   const setOpen = (open: boolean) => {
+    const opening = open && resultsEl.hidden;
     resultsEl.hidden = !open;
+    if (opening) bringToTop();
+    fitList();
     input.setAttribute('aria-expanded', String(open && options().length > 0));
     if (!open) setActive(-1);
   };

@@ -308,6 +308,13 @@ cost a debugging cycle to discover.
   signal) and also drops the text below contrast minimums. Pair any such affordance with
   `aria-disabled`, visually-hidden text, or a live result count.
 
+- **An on-screen keyboard does not shrink the window.** On a phone, `window.innerHeight`, `vh`
+  and media queries on height stay as they were while the keyboard covers about half the
+  page; only `window.visualViewport` (its `height`, `offsetTop` and `resize` event) says what
+  the reader can see. Anything that opens below a text box, such as the search results
+  (#493), has to be placed and sized from it. A headless browser has no keyboard, so the
+  smoke check only stands in with a short window: try such a change on a phone.
+
 ## Build-time HTML transforms
 
 - **Initialize the `seen` Set per transform invocation, never at module scope.** Module

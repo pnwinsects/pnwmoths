@@ -983,6 +983,37 @@ export const CHECKS: Check[] = [
       }
     },
   },
+
+  // The site search on a phone (#493, #494). A headless browser has no on-screen keyboard,
+  // so a short window stands in for the area the keyboard leaves visible.
+  {
+    // #493: the results open below the search box, so the box has to move to the top of the
+    // visible area and the list has to end inside it, or the keyboard covers the results.
+    name: 'search on a phone: the box moves to the top and the results fit in the window',
+    async run({ page, origin }) {
+      await page.setViewportSize({ width: 360, height: 650 });
+      await page.goto(`${origin}/`, { waitUntil: 'load' });
+      await page.locator('#site-search[data-ready="true"]').waitFor({ state: 'attached' });
+      await page.locator('.site-search-input').fill('luna');
+      await page.locator('#site-search-listbox [role="option"]').first().waitFor({ state: 'visible' });
+
+      const inputTop = `document.querySelector('.site-search-input').getBoundingClientRect().top`;
+      const listBottom = `document.querySelector('#site-search-results').getBoundingClientRect().bottom`;
+      const top = (await page.evaluate(inputTop)) as number;
+      if (top < 0 || top > 16) {
+        fail(`with results showing, the search box is ${top}px from the top of the window, not at the top.`);
+      }
+      // The second height is about what a Galaxy S22 leaves above its keyboard.
+      for (const height of [650, 355]) {
+        await page.setViewportSize({ width: 360, height });
+        try {
+          await page.waitForFunction(`${listBottom} <= ${height}`, undefined, { timeout: 5000 });
+        } catch {
+          fail(`in a window ${height}px tall the results end at ${await page.evaluate(listBottom)}px.`);
+        }
+      }
+    },
+  },
 ];
 
 // ---------------------------------------------------------------------------
