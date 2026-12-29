@@ -1189,13 +1189,26 @@ const TOUCH_CHECKS: Check[] = [
 
         const control = map.getByRole('button', { name: 'Return to all records' });
         if ((await control.count()) !== 1) fail('the map has no "Return to all records" button.');
-        await control.tap();
-        const returned = await settledView(phone, MAP_VIEW);
         // Leaflet rounds a fit to the pixels of the view it starts from, so "the same
         // view" is allowed to differ by one pixel at this zoom (given in degrees).
         const pixel = 360 / (256 * 2 ** records.zoom);
-        if (returned.zoom !== records.zoom || Math.abs(returned.x - records.x) > pixel || Math.abs(returned.y - records.y) > pixel) {
-          fail(`"Return to all records" left the map at ${JSON.stringify(returned)}, not ${JSON.stringify(records)}.`);
+        const requireRecords = async (after: string): Promise<void> => {
+          const view = await settledView(phone, MAP_VIEW);
+          if (view.zoom !== records.zoom || Math.abs(view.x - records.x) > pixel || Math.abs(view.y - records.y) > pixel) {
+            fail(`${after}, "Return to all records" left the map at ${JSON.stringify(view)}, not ${JSON.stringify(records)}.`);
+          }
+        };
+        await control.tap();
+        await requireRecords('After a tap');
+
+        // It says it is a button, so it must answer both of a button's keys.
+        for (const key of ['Enter', 'Space']) {
+          await phone.evaluate(`document.querySelector('pnwm-occurrence-map')._map.panBy([80, 80], { animate: false })`);
+          await control.focus();
+          const top = await scrollTop(phone);
+          await phone.keyboard.press(key);
+          await requireRecords(`After ${key}`);
+          if ((await scrollTop(phone)) !== top) fail(`${key} on "Return to all records" also scrolled the page.`);
         }
 
         // A tap is not a drag: it opens the marker's popup and shows no hint.

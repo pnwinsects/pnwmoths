@@ -210,6 +210,12 @@ class PnwmOccurrenceMap extends LitElement {
         L.DomEvent.preventDefault(e);
         this._fitToRecords();
       });
+      // A link answers Enter but not Space, and a button must answer both.
+      L.DomEvent.on(button, 'keydown', (e) => {
+        if ((e as KeyboardEvent).key !== ' ') return;
+        L.DomEvent.preventDefault(e); // or Space would scroll the page
+        this._fitToRecords();
+      });
       return bar;
     };
     return control;
