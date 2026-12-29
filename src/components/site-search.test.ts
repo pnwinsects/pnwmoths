@@ -100,7 +100,14 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
 async function startSearch(t: TestContext) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   let focused: FakeElement | undefined;
-  const element = () => new FakeElement(el => { focused = el; });
+  const moveFocus = (to: FakeElement) => {
+    const from = focused;
+    if (from === to) return;
+    focused = to;
+    from?.dispatchEvent(new Event('blur'));
+    to.dispatchEvent(new Event('focus'));
+  };
+  const element = () => new FakeElement(moveFocus);
   const container = element();
   container.dataset['pagefindUrl'] = PAGEFIND_STUB;
   const input = element();
@@ -143,6 +150,11 @@ async function startSearch(t: TestContext) {
       input.dispatchEvent(event);
       return event;
     },
+    /** Moves focus to another part of the page, and back to the input. */
+    leaveAndReturn() {
+      element().focus();
+      input.focus();
+    },
     /** Lets the 200ms wait after a keystroke run out. */
     pause: () => t.mock.timers.tick(200),
     async finish(query: string) {
@@ -175,6 +187,22 @@ test('an older search finishing does not take focus from a reader who typed on a
   await page.finish('lun');
   assert.ok(page.inInput());
 });
+
+const interruptions: [string, (page: Awaited<ReturnType<typeof startSearch>>) => void][] = [
+  ['tabbed away and back', page => { page.press({ key: 'Tab' }); page.leaveAndReturn(); }],
+  ['pressed Escape', page => { page.press({ key: 'Escape' }); }],
+  ['left the input and returned', page => { page.leaveAndReturn(); }],
+];
+for (const [what, interrupt] of interruptions) {
+  test(`an Enter still waiting for its search is dropped once the reader has ${what}`, async t => {
+    const page = await startSearch(t);
+    page.type('luna');
+    page.press({ key: 'Enter' });
+    interrupt(page);
+    await page.finish('luna');
+    assert.ok(page.inInput());
+  });
+}
 
 test('a key pressed while an input method is composing is left alone', async t => {
   const page = await startSearch(t);

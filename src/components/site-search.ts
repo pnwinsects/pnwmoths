@@ -213,10 +213,13 @@ export async function initSiteSearch(root: ParentNode = document): Promise<void>
   // True once the reader closes the list (Escape, Tab, a click elsewhere), until they type
   // or return to the field. A search finishing after that must not reopen it.
   let dismissed = false;
-  // Counts the input events, so that a wait can tell whether the reader typed during it.
-  let edits = 0;
+  // Goes up whenever the reader types, leaves the input or dismisses the results. An Enter
+  // waiting for its search compares it, and gives up if any of those happened meanwhile,
+  // even if the reader has since come back and the page looks as it did.
+  let interruptions = 0;
 
   const close = () => {
+    interruptions++;
     dismissed = true;
     setOpen(false);
   };
@@ -248,16 +251,15 @@ export async function initSiteSearch(root: ParentNode = document): Promise<void>
   /** The reader has finished typing: take focus off the input and leave the results up. */
   const finishTyping = async () => {
     dismissed = false;
-    const pressedAt = edits;
+    const pressedAt = interruptions;
     // Enter can arrive before the results do. Search now, and move once they are in,
     // because an empty list that is still hidden cannot take focus.
     if (stale) {
       clearTimeout(debounceTimer);
       await doSearch();
     }
-    // Meanwhile the reader may have typed on, closed the list or left. `stale` alone does
-    // not show typing: the newer query's results may already be in.
-    if (edits !== pressedAt || stale || dismissed || document.activeElement !== input) return;
+    // Give up if the reader has moved on, or if the search for this query is not in.
+    if (interruptions !== pressedAt || stale || dismissed || document.activeElement !== input) return;
     if (!input.value.trim()) {
       input.blur();
       return;
@@ -269,7 +271,7 @@ export async function initSiteSearch(root: ParentNode = document): Promise<void>
   };
 
   input.addEventListener('input', () => {
-    edits++;
+    interruptions++;
     latest++; // any search already running is now for an old query
     stale = true;
     dismissed = false;
@@ -300,7 +302,9 @@ export async function initSiteSearch(root: ParentNode = document): Promise<void>
       }
       case 'Escape':
         // Open: close the list and keep the query. Already closed: let the browser
-        // clear the field, as it does for any search input.
+        // clear the field, as it does for any search input. Either way it cancels an Enter
+        // still waiting for its search.
+        interruptions++;
         if (resultsEl.hidden) return;
         e.preventDefault();
         close();
@@ -310,6 +314,8 @@ export async function initSiteSearch(root: ParentNode = document): Promise<void>
         return;
     }
   });
+
+  input.addEventListener('blur', () => { interruptions++; });
 
   // After Enter, focus is on the results, where the input's keys do not reach.
   resultsEl.addEventListener('keydown', e => {
