@@ -237,6 +237,15 @@ cost a debugging cycle to discover.
   this, click with `element.click()` inside the page: Playwright's own click scrolls the target
   into view first, so the page leaves from a different position than the one the check recorded.
 
+- **`scrollIntoView` scrolls the page too, not only the box you have in mind.** It scrolls every
+  scrolling ancestor. `pnwm-image-slideshow` called it to keep the current thumbnail in view, and
+  because `updated()` also runs for the first render, every species page opened part-way down on a
+  phone, where the thumbnail strip is below the screen (#492). A desktop window is tall enough
+  that nobody saw it. To move one box, scroll that box: compare the two rectangles and call
+  `scrollBy` on the container. The smoke check loads the page in a phone-sized window.
+  Call `scrollBy` even when the distance is zero: that stops a smooth scroll still under way,
+  which would otherwise carry on and hide what the reader has just picked.
+
 - **A view transition delays a Lit change by a frame, and that breaks tests holding a
   handle.** `withViewTransition` (`src/components/view-transitions.ts`, ADR 0066) runs a
   change only after the browser has taken its picture of the old page. A test that clicks
@@ -307,6 +316,33 @@ cost a debugging cycle to discover.
   taxa to `opacity:0.35` communicates nothing programmatically (334 of 417 rows, zero ARIA
   signal) and also drops the text below contrast minimums. Pair any such affordance with
   `aria-disabled`, visually-hidden text, or a live result count.
+
+- **A `popover="auto"` opened from hover or focus is closed by the click that follows.** The
+  browser dismisses it on any press outside the popover, and the element that opened it is
+  outside. On a phone a tap sends `mouseenter` and `focus` only after the finger lifts, so the
+  glossary definition opened and closed within the same tap and no reader on a phone ever saw
+  one ([#491](https://github.com/pnwinsects/pnwmoths/issues/491)); a mouse click closed it too.
+  A popover that hover or focus opens wants `popover="manual"` and its own handling of taps,
+  Escape and presses elsewhere. Desktop Chromium reproduces this in a context with `hasTouch`
+  and `isMobile`, so a touch interaction can be checked in the smoke gate.
+
+- **Hiding an element at `pointerup` sends the tap's `click` to whatever was under it.** After a
+  touch, the browser finds the target of `mousedown` and `click` once `pointerup` has run. A
+  layer that a tap dismisses has to stay until its own `click`
+  ([#491](https://github.com/pnwinsects/pnwmoths/issues/491)).
+
+- **Clear a timer before storing a new one in the same variable.** The glossary's `mouseleave`
+  and `blur` each scheduled a hide, and the second overwrote the first's handle, so reopening the
+  definition could cancel only one. It showed only on the CI runner, where two taps fell within
+  the timer's 80 ms; the smoke check now sends the events from inside the page, with no timing to
+  get lucky with ([#491](https://github.com/pnwinsects/pnwmoths/issues/491)).
+
+- **An on-screen keyboard does not shrink the window.** On a phone, `window.innerHeight`, `vh`
+  and media queries on height stay as they were while the keyboard covers about half the
+  page; only `window.visualViewport` (its `height`, `offsetTop` and `resize` event) says what
+  the reader can see. Anything that opens below a text box, such as the search results
+  (#493), has to be placed and sized from it. A headless browser has no keyboard, so the
+  smoke check only stands in with a short window: try such a change on a phone.
 
 ## Build-time HTML transforms
 

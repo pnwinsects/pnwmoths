@@ -171,6 +171,53 @@ export function pickSpeciesSlug(siteDir: string): string {
 }
 
 /**
+ * The species whose built page marks the most glossary terms, so that the tooltip checks
+ * have terms at various places along a line. Derived from the build for the same reason
+ * as `pickSpeciesSlug`: an account can be rewritten or its species renamed.
+ */
+export function pickGlossarySlug(siteDir: string): string {
+  const speciesDir = join(siteDir, 'species');
+  let best: { slug: string; terms: number } | null = null;
+  for (const entry of readdirSync(speciesDir, { withFileTypes: true })) {
+    const page = join(speciesDir, entry.name, 'index.html');
+    if (!existsSync(page)) continue;
+    const terms = readFileSync(page, 'utf-8').split('class="glossary-term"').length - 1;
+    // Ties break alphabetically so the choice is stable across machines.
+    if (!best || terms > best.terms || (terms === best.terms && entry.name < best.slug)) {
+      best = { slug: entry.name, terms };
+    }
+  }
+  if (!best || best.terms < 2) throw new Error(`no species page under ${siteDir} marks two glossary terms`);
+  return best.slug;
+}
+
+/**
+ * The species whose built page has the most photographs in its slideshow, for the check that
+ * needs a thumbnail strip: `pickSpeciesSlug` counts records, so its species may have only one.
+ */
+export function pickSlideshowSpeciesSlug(siteDir: string): string {
+  const speciesDir = join(siteDir, 'species');
+  if (!existsSync(speciesDir)) {
+    throw new Error(`no species/ directory in ${siteDir} — run the build first`);
+  }
+  let best: { slug: string; figures: number } | null = null;
+  for (const entry of readdirSync(speciesDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const page = join(speciesDir, entry.name, 'index.html');
+    if (!existsSync(page)) continue;
+    const slideshow = /<pnwm-image-slideshow[\s>][\s\S]*?<\/pnwm-image-slideshow>/.exec(readFileSync(page, 'utf8'));
+    const figures = slideshow?.[0].match(/<figure[^>]*>\s*<img\b/g)?.length ?? 0;
+    if (figures < 2) continue;
+    // Ties break alphabetically so the choice is stable across machines.
+    if (!best || figures > best.figures || (figures === best.figures && entry.name < best.slug)) {
+      best = { slug: entry.name, figures };
+    }
+  }
+  if (!best) throw new Error(`no species page with two or more slideshow photographs under ${siteDir}`);
+  return best.slug;
+}
+
+/**
  * Pull the plotted-record count out of the occurrence map's aria-label.
  *
  * The label is the component's own summary of what it drew ("… : 42 records
@@ -303,9 +350,9 @@ export function isCancelledPageFade(err: Error): boolean {
 async function openPage(
   browser: Browser,
   origin: string,
-  options?: BrowserContextOptions,
+  context?: BrowserContextOptions,
 ): Promise<{ page: Page; errors: Error[] }> {
-  const page = await browser.newPage(options);
+  const page = await browser.newPage(context);
   page.setDefaultTimeout(TIMEOUT_MS);
   const errors: Error[] = [];
   page.on('pageerror', (err) => { if (!isCancelledPageFade(err)) errors.push(err); });
@@ -328,7 +375,17 @@ interface CheckContext {
 
 interface Check {
   name: string;
+  /** Options for the check's browser context, such as a phone's touch screen. */
+  context?: BrowserContextOptions;
   run: (ctx: CheckContext) => Promise<void>;
+}
+
+/** The terms whose definitions are open, for a failure message that says which. */
+async function openTerms(page: Page): Promise<string[]> {
+  return (await page.evaluate(
+    `[...document.querySelectorAll('.glossary-popover:popover-open')].map((popover) =>
+      document.querySelector('[aria-describedby="' + popover.id + '"]').textContent)`,
+  )) as string[];
 }
 
 /** Thrown by a check to report a specific, actionable failure. */
@@ -336,13 +393,20 @@ class SmokeFailure extends Error {}
 
 // The predicates below are serialized and evaluated inside the page, so their
 // argument is a real DOM element — but this file typechecks under
-// tsconfig.node.json, which has no DOM lib and should not gain one for three
+// tsconfig.node.json, which has no DOM lib and should not gain one for a few
 // callbacks. Structural types state exactly what each predicate touches.
 interface HasAttributes {
   getAttribute(name: string): string | null;
 }
 interface HasTextContent {
   textContent: string | null;
+}
+interface Box {
+  getBoundingClientRect(): { top: number; left: number; right: number };
+}
+interface Thumbnail extends Box {
+  click(): void;
+  parentElement: Box & { children: Iterable<{ style: { width: string } }> };
 }
 
 function fail(message: string): never {
@@ -956,6 +1020,166 @@ export const CHECKS: Check[] = [
     },
   },
   {
+    // The viewer covers a phone's screen, where Back is how a reader closes such a thing
+    // (#495). So opening it adds a history entry, and the viewer is open exactly when the
+    // current entry says so. Also the first half of #318: the viewer opens at all, its
+    // close button takes focus and the slideshow behind it goes inert. Images are blocked
+    // here, so nothing below depends on a photograph or a tile arriving.
+    name: 'photo viewer: opens, and Back closes it without leaving the species page',
+    async run({ page, origin, slug }) {
+      const previous = `${origin}/browse/`;
+      const species = `${origin}/species/${slug}/`;
+      await page.goto(previous, { waitUntil: 'load' });
+      await page.goto(species, { waitUntil: 'load' });
+
+      const slideshow = page.locator('pnwm-image-slideshow');
+      const viewer = slideshow.locator('.lightbox');
+      const trigger = slideshow.locator('.slide-trigger');
+      const shown = slideshow.locator('.slide-trigger img');
+      const expectViewer = async (open: boolean, when: string): Promise<void> => {
+        try {
+          await viewer.waitFor({ state: open ? 'visible' : 'detached', timeout: 3000 });
+        } catch {
+          fail(`${when}, the photo viewer is ${open ? 'not open' : 'still open'} (the page is ${page.url()}).`);
+        }
+        if (page.url() !== species) fail(`${when}, the page is ${page.url()}, not ${species}.`);
+      };
+      const expectFocus = async (selector: string, when: string): Promise<void> => {
+        try {
+          await page.waitForFunction(
+            `document.querySelector('pnwm-image-slideshow').shadowRoot.activeElement?.matches('${selector}')`,
+            undefined,
+            { timeout: 3000 },
+          );
+        } catch {
+          fail(`${when}, focus is not on ${selector}.`);
+        }
+      };
+      const inert = async (): Promise<boolean> =>
+        (await slideshow.locator('.slideshow').getAttribute('inert')) !== null;
+
+      try {
+        await trigger.click();
+      } catch {
+        fail(`${slug} has no main photograph to click, so this check cannot open the viewer.`);
+      }
+      await expectViewer(true, 'after clicking the main photograph');
+      await expectFocus('.lightbox-close', 'with the viewer open');
+      if (!(await inert())) fail(`the slideshow behind the open viewer is not inert.`);
+
+      // Stepping through photographs must not add entries: one Back still closes.
+      const first = await shown.getAttribute('src');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowRight');
+      const stepped = await shown.getAttribute('src');
+
+      // Long enough for the viewer to record the photograph, which it does once the
+      // reader stops stepping (RECORD_DELAY_MS in the slideshow).
+      await page.waitForTimeout(600);
+
+      await page.goBack();
+      await expectViewer(false, 'after Back');
+      await expectFocus('.slide-trigger', 'after Back closed the viewer');
+      if (await inert()) fail(`the slideshow is still inert after Back closed the viewer.`);
+
+      await page.goForward();
+      await expectViewer(true, 'after Forward');
+      if ((await shown.getAttribute('src')) !== stepped) {
+        fail(`Forward opened the viewer on a different photograph from the one it closed on (first was ${first}).`);
+      }
+
+      // A page loaded again while its entry says the viewer is open opens it again.
+      await page.reload({ waitUntil: 'load' });
+      await expectViewer(true, 'after reloading with the viewer open');
+      if ((await shown.getAttribute('src')) !== stepped) fail(`the reloaded viewer shows a different photograph.`);
+
+      // Leaving the page straight after a step, before the delay is over, keeps that step.
+      await page.keyboard.press('ArrowRight');
+      const lastStep = await shown.getAttribute('src');
+      await page.goto(previous, { waitUntil: 'load' });
+      await page.goBack({ waitUntil: 'load' });
+      await expectViewer(true, 'after leaving straight after a step and coming back');
+      if ((await shown.getAttribute('src')) !== lastStep) {
+        fail(`leaving the page straight after a step lost that step.`);
+      }
+
+      await slideshow.locator('.lightbox-close').click();
+      await expectViewer(false, 'after the close button');
+      await expectFocus('.slide-trigger', 'after the close button');
+
+      // Escape twice before the browser has finished going back must go back only once.
+      await trigger.click();
+      await expectViewer(true, 'after opening the viewer a second time');
+      await page.evaluate(`(() => {
+        const escape = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        escape();
+        escape();
+      })()`);
+      await expectViewer(false, 'after Escape pressed twice');
+      // Give a second, mistaken traversal time to land.
+      await page.waitForTimeout(500);
+      if (page.url() !== species) fail(`Escape pressed twice left the species page for ${page.url()}.`);
+
+      // Closing left no entry behind: one Back leaves the page.
+      await page.goBack();
+      if (page.url() !== previous) {
+        fail(`after closing the viewer, one Back went to ${page.url()}, not ${previous}.`);
+      }
+    },
+  },
+  {
+    // #492: the slideshow brought its current thumbnail into view with scrollIntoView, which
+    // scrolls the page too, so a species page opened part-way down on a phone. The page must
+    // stay at the top when it loads, and must not move when the photo changes later while the
+    // strip is off screen. The strip itself must still follow the current photo.
+    name: 'species factsheet: the thumbnail strip scrolls by itself, never the page',
+    async run({ page, origin }) {
+      const slug = pickSlideshowSpeciesSlug(SITE_DIR);
+      await page.setViewportSize({ width: 360, height: 650 });
+      await page.goto(`${origin}/species/${slug}/`, { waitUntil: 'load' });
+      const thumbs = page.locator('pnwm-image-slideshow .thumbnail');
+      try {
+        await thumbs.nth(1).waitFor({ state: 'attached' });
+      } catch {
+        fail(`/species/${slug}/ shows fewer than two thumbnails, so this check cannot test scrolling them.`);
+      }
+      // A smooth scroll takes several frames, so wait until the position has held still.
+      const settled = async (): Promise<number> => {
+        let last = -1;
+        for (;;) {
+          await page.waitForTimeout(500);
+          const now = (await page.evaluate('window.scrollY')) as number;
+          if (now === last) return now;
+          last = now;
+        }
+      };
+      const onLoad = await settled();
+      if (onLoad !== 0) fail(`the page scrolled itself to ${onLoad}px on load.`);
+
+      // Photographs are blocked here, so give the thumbnails a width of their own, enough that
+      // the strip overflows and the last one is out of its view. Then choose it from a script,
+      // because Playwright's own click would first scroll the page to it.
+      const stripTop = await thumbs.first().evaluate((thumb: Thumbnail) => {
+        for (const button of thumb.parentElement.children) button.style.width = '200px';
+        return thumb.parentElement.getBoundingClientRect().top;
+      });
+      if (!(stripTop >= 650)) fail(`the thumbnail strip is on screen (top at ${stripTop}px), so this check cannot test leaving the page alone.`);
+      const insideStrip = (): Promise<boolean> =>
+        thumbs.last().evaluate((thumb: Thumbnail) => {
+          const strip = thumb.parentElement.getBoundingClientRect();
+          const box = thumb.getBoundingClientRect();
+          return box.left >= strip.left - 1 && box.right <= strip.right + 1;
+        });
+      if (await insideStrip()) fail(`the last thumbnail is already in the strip's view, so this check cannot test scrolling to it.`);
+      await thumbs.last().evaluate((thumb: Thumbnail) => thumb.click());
+      const after = await settled();
+      if (after !== 0) fail(`choosing another photo scrolled the page to ${after}px.`);
+      const inStrip = await insideStrip();
+      if (!inStrip) fail(`the strip did not scroll to the chosen thumbnail.`);
+    },
+  },
+  {
     // WCAG 1.4.10 (Reflow): at 320 CSS pixels, the width of a phone and of a desktop browser at
     // 400% zoom, a page must not scroll sideways. Every page did, by 8px, because of a Pico margin
     // on the header nav, and Browse reached 474px once a state was chosen (#206). Neither shows
@@ -984,6 +1208,204 @@ export const CHECKS: Check[] = [
       if (scroll > client) overflowing.push(`/browse/ with British Columbia selected is ${scroll}px wide`);
       if (overflowing.length > 0) {
         fail(`at a 320px viewport these pages scroll sideways:\n      ${overflowing.join('\n      ')}`);
+      }
+    },
+  },
+  {
+    // #491: a tap opened the definition through the `mouseenter` Chrome sends after a
+    // touch, and the browser's own dismissal of a popover="auto" closed it in the same tap.
+    name: 'glossary: a tap opens a definition on screen, and it stays until the next tap',
+    context: { viewport: { width: 360, height: 705 }, hasTouch: true, isMobile: true },
+    async run({ page, origin }) {
+      await page.goto(`${origin}/species/${pickGlossarySlug(SITE_DIR)}/`, { waitUntil: 'load' });
+      const terms = page.locator('abbr.glossary-term');
+      const open = page.locator('.glossary-popover:popover-open');
+      const elsewhere = page.locator('h1').first();
+      // Waits half a second first: the bug was a definition that opened and then closed.
+      const expectOpen = async (count: number, after: string): Promise<void> => {
+        await page.waitForTimeout(500);
+        const found = await openTerms(page);
+        if (found.length !== count) {
+          fail(`after ${after}, ${found.length} definition(s) are open (${found.join(', ') || 'none'}), not ${count}.`);
+        }
+      };
+
+      const first = terms.first();
+      const last = terms.last();
+      await first.tap();
+      await expectOpen(1, 'a tap on a term');
+      // Lay a link under the middle of the definition: a tap there must close the
+      // definition and go no further. The popover is in the top layer, above the link.
+      const box = (await open.boundingBox())!;
+      const x = box.x + box.width / 2;
+      const y = box.y + Math.min(box.height, 705 - box.y) / 2;
+      await page.evaluate(
+        `document.body.insertAdjacentHTML('beforeend', '<a id="under-definition" href="#followed" ' +
+          'style="position:fixed;left:${x - 30}px;top:${y - 30}px;width:60px;height:60px;z-index:99999">under</a>')`,
+      );
+      await page.touchscreen.tap(x, y);
+      await expectOpen(0, 'a tap on the definition');
+      if (new URL(page.url()).hash !== '') fail(`a tap on the open definition followed the link underneath it.`);
+      await page.evaluate(`document.getElementById('under-definition').remove()`);
+      await first.tap();
+      await expectOpen(1, 'a tap on the term after closing from the definition');
+      await elsewhere.tap();
+      await expectOpen(0, 'a tap elsewhere');
+      await first.tap();
+      await expectOpen(1, 'a second visit to the term');
+      await first.tap();
+      await expectOpen(0, 'a tap on the term whose definition was open');
+      await first.tap();
+      await expectOpen(1, 'a tap on the term just closed');
+      await page.keyboard.press('Escape');
+      await expectOpen(0, 'Escape');
+      // The later term first: its definition opens below it, so it cannot cover the other.
+      await last.tap();
+      await first.tap();
+      await expectOpen(1, 'taps on two terms in turn');
+      const describes = await first.getAttribute('aria-describedby');
+      if ((await open.getAttribute('id')) !== describes) fail(`the definition left open is not the last tapped term's.`);
+
+      const offScreen: string[] = [];
+      for (const term of await terms.all()) {
+        await elsewhere.tap();
+        await term.tap();
+        const box = await open.boundingBox();
+        if (!box || box.x < 0 || box.x + box.width > 360) {
+          offScreen.push(`${await term.textContent()}: ${box ? `${box.x} to ${box.x + box.width}` : 'not open'}`);
+        }
+      }
+      if (offScreen.length > 0) fail(`these definitions are not fully on a 360px screen:\n      ${offScreen.join('\n      ')}`);
+    },
+  },
+  {
+    // The mouse and keyboard behaviour the tap handling must leave alone.
+    name: 'glossary: a mouse click keeps the hovered definition, and leaving or tabbing on closes it',
+    async run({ page, origin }) {
+      await page.goto(`${origin}/species/${pickGlossarySlug(SITE_DIR)}/`, { waitUntil: 'load' });
+      const term = page.locator('abbr.glossary-term').first();
+      const expectOpen = async (count: number, after: string): Promise<void> => {
+        await page.waitForTimeout(300);
+        const found = await openTerms(page);
+        if (found.length !== count) {
+          fail(`after ${after}, ${found.length} definition(s) are open (${found.join(', ') || 'none'}), not ${count}.`);
+        }
+      };
+
+      await term.hover();
+      await expectOpen(1, 'hovering a term');
+      // Leaving a focused term sends both `mouseleave` and `blur`. Coming straight back
+      // must cancel the hiding that each of them scheduled. Sent from inside the page, so
+      // that the return is certain to fall before either timer runs out.
+      await term.focus();
+      await page.evaluate(`(() => {
+        const term = document.querySelector('abbr.glossary-term');
+        term.dispatchEvent(new MouseEvent('mouseleave'));
+        term.dispatchEvent(new FocusEvent('blur'));
+        term.dispatchEvent(new MouseEvent('mouseenter'));
+      })()`);
+      await expectOpen(1, 'leaving a term and coming straight back');
+      await term.click();
+      await expectOpen(1, 'a mouse click on the hovered term');
+      const takesPointer = async (): Promise<string> =>
+        (await page.evaluate(`getComputedStyle(document.querySelector('.glossary-popover:popover-open')).pointerEvents`)) as string;
+      if ((await takesPointer()) !== 'none') fail(`a hovered definition takes pointer events, and would cover what is under it.`);
+      await page.mouse.move(0, 0);
+      await expectOpen(0, 'the pointer leaving');
+      // The click left the term focused, and focusing it again would do nothing.
+      await page.evaluate(`document.activeElement.blur()`);
+      await term.focus();
+      await expectOpen(1, 'focusing a term');
+      if ((await takesPointer()) !== 'none') fail(`a definition opened by keyboard focus takes pointer events.`);
+      await page.keyboard.press('Tab');
+      // Only this term's definition: Tab can land on another term, which opens its own.
+      await page.waitForTimeout(300);
+      const own = await term.getAttribute('aria-describedby');
+      if (await page.evaluate(`document.activeElement.getAttribute('aria-describedby') === '${own}'`)) {
+        fail(`Tab did not move focus off the glossary term.`);
+      }
+      if (await page.evaluate(`document.getElementById('${own}').matches(':popover-open')`)) {
+        fail(`after tabbing on, the term's definition is still open.`);
+      }
+    },
+  },
+
+  // The site search on a phone (#493, #494). A headless browser has no on-screen keyboard,
+  // so a short window stands in for the area the keyboard leaves visible.
+  {
+    // #493: the results open below the search box, so the box has to move to the top of the
+    // visible area and the list has to end inside it, or the keyboard covers the results.
+    name: 'search on a phone: the box moves to the top and the results fit in the window',
+    async run({ page, origin }) {
+      await page.setViewportSize({ width: 360, height: 650 });
+      await page.goto(`${origin}/`, { waitUntil: 'load' });
+      await page.locator('#site-search[data-ready="true"]').waitFor({ state: 'attached' });
+      await page.locator('.site-search-input').fill('luna');
+      await page.locator('#site-search-listbox [role="option"]').first().waitFor({ state: 'visible' });
+
+      const inputTop = `document.querySelector('.site-search-input').getBoundingClientRect().top`;
+      const listBottom = `document.querySelector('#site-search-results').getBoundingClientRect().bottom`;
+      const top = (await page.evaluate(inputTop)) as number;
+      if (top < 0 || top > 16) {
+        fail(`with results showing, the search box is ${top}px from the top of the window, not at the top.`);
+      }
+      // The second height is about what a Galaxy S22 leaves above its keyboard.
+      for (const height of [650, 355]) {
+        await page.setViewportSize({ width: 360, height });
+        try {
+          await page.waitForFunction(`${listBottom} <= ${height}`, undefined, { timeout: 5000 });
+        } catch {
+          fail(`in a window ${height}px tall the results end at ${await page.evaluate(listBottom)}px.`);
+        }
+      }
+    },
+  },
+  {
+    // #494: a phone keyboard has no arrow keys, so nothing is ever highlighted, and its
+    // search key sends Enter. That closes the keyboard, by taking focus off the input,
+    // and leaves the results showing.
+    name: 'search on a phone: Enter with no result highlighted leaves the results showing',
+    async run({ page, origin }) {
+      await page.setViewportSize({ width: 360, height: 650 });
+      await page.goto(`${origin}/`, { waitUntil: 'load' });
+      await page.locator('#site-search[data-ready="true"]').waitFor({ state: 'attached' });
+      const input = page.locator('.site-search-input');
+      const results = page.locator('#site-search-results');
+      const inInput = `document.activeElement === document.querySelector('.site-search-input')`;
+      const focusedOption = `document.activeElement?.id ?? ''`;
+
+      // Pressed at once, before the results for the query have arrived.
+      await input.fill('luna');
+      await input.press('Enter');
+      try {
+        await page.waitForFunction(`!(${inInput})`, undefined, { timeout: 5000 });
+      } catch {
+        fail('Enter with no result highlighted left focus in the input, so a phone keeps its keyboard open.');
+      }
+      if (!(await results.isVisible())) fail('Enter with no result highlighted did not leave the results showing.');
+      if (new URL(page.url()).pathname !== '/') fail(`Enter with no result highlighted opened ${page.url()}.`);
+
+      for (const id of ['site-search-option-0', 'site-search-option-1']) {
+        await page.keyboard.press('Tab');
+        const focused = await page.evaluate(focusedOption);
+        if (focused !== id) fail(`Tab after Enter should reach ${id}; focus is on ${JSON.stringify(focused)}.`);
+      }
+
+      await page.keyboard.press('Escape');
+      if (await results.isVisible()) fail('Escape on a result did not close the list.');
+      if (!(await page.evaluate(inInput))) fail('Escape on a result did not return focus to the input.');
+
+      // Enter that confirms an input method's candidate is not the end of typing.
+      await input.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
+      if (!(await page.evaluate(inInput))) fail('Enter during input-method composition took focus off the input.');
+
+      await input.press('Enter');
+      await results.waitFor({ state: 'visible' });
+      await page.mouse.click(5, 640);
+      try {
+        await results.waitFor({ state: 'hidden', timeout: 5000 });
+      } catch {
+        fail('a click outside the search did not close the list that Enter left showing.');
       }
     },
   },
@@ -1163,17 +1585,6 @@ async function checkGestures(
   if ((await scrollTop(page)) !== wheelTop) fail(`the mouse wheel on the ${name} scrolled the page.`);
 }
 
-/** Run a check's body on a phone-sized touch screen, in a page of its own. */
-async function onPhone(page: Page, origin: string, body: (phone: Page) => Promise<void>): Promise<void> {
-  const { page: phone, errors } = await openPage(page.context().browser()!, origin, PHONE);
-  try {
-    await body(phone);
-  } finally {
-    await phone.close();
-  }
-  if (errors.length > 0) fail(`the page threw: ${errors[0]!.message.split('\n')[0]}`);
-}
-
 /**
  * A reader can flip a plate left to right with the F key. The wheel must still zoom about
  * the point under the cursor, not about its mirror image.
@@ -1237,96 +1648,94 @@ async function checkFullPageHidesHint(page: Page, surface: Locator): Promise<voi
 const TOUCH_CHECKS: Check[] = [
   {
     name: 'touch: one finger scrolls past the occurrence map, two move it, and a control brings the records back',
-    async run({ page, origin, slug }) {
-      await onPhone(page, origin, async (phone) => {
-        await phone.goto(`${origin}/species/${slug}/`, { waitUntil: 'load' });
-        const map = phone.locator('pnwm-occurrence-map [role="region"]');
-        await map.locator('path.leaflet-interactive').first().waitFor({ state: 'attached' });
-        await centreOnScreen(phone, map);
-        const records = await settledView(phone, MAP_VIEW);
+    context: PHONE,
+    async run({ page: phone, origin, slug }) {
+      await phone.goto(`${origin}/species/${slug}/`, { waitUntil: 'load' });
+      const map = phone.locator('pnwm-occurrence-map [role="region"]');
+      await map.locator('path.leaflet-interactive').first().waitFor({ state: 'attached' });
+      await centreOnScreen(phone, map);
+      const records = await settledView(phone, MAP_VIEW);
 
-        await checkGestures(phone, map, MAP_VIEW, 'map');
+      await checkGestures(phone, map, MAP_VIEW, 'map');
 
-        const control = map.getByRole('button', { name: 'Return to all records' });
-        if ((await control.count()) !== 1) fail('the map has no "Return to all records" button.');
-        // Leaflet rounds a fit to the pixels of the view it starts from, so "the same
-        // view" is allowed to differ by one pixel at this zoom (given in degrees).
-        const pixel = 360 / (256 * 2 ** records.zoom);
-        const requireRecords = async (after: string): Promise<void> => {
-          const view = await settledView(phone, MAP_VIEW);
-          if (view.zoom !== records.zoom || Math.abs(view.x - records.x) > pixel || Math.abs(view.y - records.y) > pixel) {
-            fail(`${after}, "Return to all records" left the map at ${JSON.stringify(view)}, not ${JSON.stringify(records)}.`);
-          }
-        };
-        await control.tap();
-        await requireRecords('After a tap');
-
-        // It says it is a button, so it must answer both of a button's keys.
-        for (const key of ['Enter', 'Space']) {
-          await phone.evaluate(`document.querySelector('pnwm-occurrence-map')._map.panBy([80, 80], { animate: false })`);
-          await control.focus();
-          const top = await scrollTop(phone);
-          await phone.keyboard.press(key);
-          await requireRecords(`After ${key}`);
-          if ((await scrollTop(phone)) !== top) fail(`${key} on "Return to all records" also scrolled the page.`);
+      const control = map.getByRole('button', { name: 'Return to all records' });
+      if ((await control.count()) !== 1) fail('the map has no "Return to all records" button.');
+      // Leaflet rounds a fit to the pixels of the view it starts from, so "the same
+      // view" is allowed to differ by one pixel at this zoom (given in degrees).
+      const pixel = 360 / (256 * 2 ** records.zoom);
+      const requireRecords = async (after: string): Promise<void> => {
+        const view = await settledView(phone, MAP_VIEW);
+        if (view.zoom !== records.zoom || Math.abs(view.x - records.x) > pixel || Math.abs(view.y - records.y) > pixel) {
+          fail(`${after}, "Return to all records" left the map at ${JSON.stringify(view)}, not ${JSON.stringify(records)}.`);
         }
+      };
+      await control.tap();
+      await requireRecords('After a tap');
 
-        // A tap is not a drag: it opens the marker's popup and shows no hint.
-        await centreOnScreen(phone, map);
-        await map.locator('path.leaflet-interactive').last().tap({ force: true });
-        await phone.locator('.leaflet-popup').waitFor({ state: 'visible' });
-        if (await hintIsShown(map)) fail('tapping a record marker showed the hint.');
+      // It says it is a button, so it must answer both of a button's keys.
+      for (const key of ['Enter', 'Space']) {
+        await phone.evaluate(`document.querySelector('pnwm-occurrence-map')._map.panBy([80, 80], { animate: false })`);
+        await control.focus();
+        const top = await scrollTop(phone);
+        await phone.keyboard.press(key);
+        await requireRecords(`After ${key}`);
+        if ((await scrollTop(phone)) !== top) fail(`${key} on "Return to all records" also scrolled the page.`);
+      }
 
-        // Take the component out of the page and put it back, then redraw, which builds a
-        // new map in the same element. Nothing left over from the first map may still act.
-        await phone.evaluate(`(() => {
-          const element = document.querySelector('pnwm-occurrence-map');
-          const { parentNode, nextSibling } = element;
-          element.remove();
-          parentNode.insertBefore(element, nextSibling);
-          element._renderMap();
-        })()`);
-        const at = await centreOnScreen(phone, map);
-        const rebuilt = await settledView(phone, MAP_VIEW);
-        const cdp = await phone.context().newCDPSession(phone);
-        await touch(phone, cdp, [{ from: at, to: { x: at.x, y: at.y - 200 } }]);
-        const hints = await hintIn(map).count();
-        if (hints !== 1) fail(`the rebuilt map has ${hints} hints over it, not one.`);
-        await centreOnScreen(phone, map);
-        await phone.mouse.move(at.x, at.y);
-        await phone.mouse.down();
-        await phone.mouse.move(at.x - 60, at.y - 60, { steps: 8 });
-        await phone.mouse.up();
-        if (sameView(await settledView(phone, MAP_VIEW), rebuilt)) {
-          fail('after the map was rebuilt and then touched, a mouse drag no longer moves it.');
-        }
-      });
+      // A tap is not a drag: it opens the marker's popup and shows no hint.
+      await centreOnScreen(phone, map);
+      await map.locator('path.leaflet-interactive').last().tap({ force: true });
+      await phone.locator('.leaflet-popup').waitFor({ state: 'visible' });
+      if (await hintIsShown(map)) fail('tapping a record marker showed the hint.');
+
+      // Take the component out of the page and put it back, then redraw, which builds a
+      // new map in the same element. Nothing left over from the first map may still act.
+      await phone.evaluate(`(() => {
+        const element = document.querySelector('pnwm-occurrence-map');
+        const { parentNode, nextSibling } = element;
+        element.remove();
+        parentNode.insertBefore(element, nextSibling);
+        element._renderMap();
+      })()`);
+      const at = await centreOnScreen(phone, map);
+      const rebuilt = await settledView(phone, MAP_VIEW);
+      const cdp = await phone.context().newCDPSession(phone);
+      await touch(phone, cdp, [{ from: at, to: { x: at.x, y: at.y - 200 } }]);
+      const hints = await hintIn(map).count();
+      if (hints !== 1) fail(`the rebuilt map has ${hints} hints over it, not one.`);
+      await centreOnScreen(phone, map);
+      await phone.mouse.move(at.x, at.y);
+      await phone.mouse.down();
+      await phone.mouse.move(at.x - 60, at.y - 60, { steps: 8 });
+      await phone.mouse.up();
+      if (sameView(await settledView(phone, MAP_VIEW), rebuilt)) {
+        fail('after the map was rebuilt and then touched, a mouse drag no longer moves it.');
+      }
     },
   },
   {
     name: 'touch: one finger scrolls past the plate, two move it',
-    async run({ page, origin }) {
+    context: PHONE,
+    async run({ page: phone, origin }) {
       const slug = readdirSync(join(SITE_DIR, 'plates'), { withFileTypes: true })
         .filter((entry) => entry.isDirectory())
         .map((entry) => entry.name)
         .sort()[0];
       if (!slug) fail('the build has no plate pages.');
-      await onPhone(page, origin, async (phone) => {
-        await phone.goto(`${origin}/plates/${slug}/`, { waitUntil: 'load' });
-        // The tiles are blocked like every other CDN request. The viewer is given the
-        // plate's size, so it opens and can be moved and zoomed without them.
-        await phone.waitForFunction(`document.querySelector('pnwm-plate-viewer')._viewer?.isOpen()`);
-        // Zoom in first: a plate that only just fits its viewer has nowhere to be dragged.
-        await phone.evaluate(`(() => {
-          const viewport = document.querySelector('pnwm-plate-viewer')._viewer.viewport;
-          viewport.zoomTo(viewport.getHomeZoom() * 3, null, true);
-          viewport.applyConstraints(true);
-        })()`);
-        const surface = phone.locator('pnwm-plate-viewer #viewer');
-        await checkGestures(phone, surface, PLATE_VIEW, 'plate');
-        await checkFlippedWheelZoom(phone, surface);
-        await checkFullPageHidesHint(phone, surface);
-      });
+      await phone.goto(`${origin}/plates/${slug}/`, { waitUntil: 'load' });
+      // The tiles are blocked like every other CDN request. The viewer is given the
+      // plate's size, so it opens and can be moved and zoomed without them.
+      await phone.waitForFunction(`document.querySelector('pnwm-plate-viewer')._viewer?.isOpen()`);
+      // Zoom in first: a plate that only just fits its viewer has nowhere to be dragged.
+      await phone.evaluate(`(() => {
+        const viewport = document.querySelector('pnwm-plate-viewer')._viewer.viewport;
+        viewport.zoomTo(viewport.getHomeZoom() * 3, null, true);
+        viewport.applyConstraints(true);
+      })()`);
+      const surface = phone.locator('pnwm-plate-viewer #viewer');
+      await checkGestures(phone, surface, PLATE_VIEW, 'plate');
+      await checkFlippedWheelZoom(phone, surface);
+      await checkFullPageHidesHint(phone, surface);
     },
   },
 ];
@@ -1417,7 +1826,7 @@ export async function runSmokeChecks(): Promise<number> {
     for (const check of CHECKS) {
       // A fresh page per check: no cross-check state, and each one's uncaught
       // exceptions belong to it alone.
-      const { page, errors } = await openPage(browser, origin);
+      const { page, errors } = await openPage(browser, origin, check.context);
       let failure: string | null = null;
       try {
         await check.run({ page, origin, slug });

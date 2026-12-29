@@ -318,6 +318,13 @@ nav a:hover {
   display: none;
 }
 
+/* Where focus goes after Enter with nothing highlighted, and Tab from there. */
+.site-search-results:focus-visible,
+.site-search-result:focus-visible {
+  outline: 2px solid var(--pico-primary);
+  outline-offset: -2px;
+}
+
 .site-search-result {
   display: block;
   padding: 8px 12px;
@@ -375,14 +382,21 @@ nav a:hover {
     margin-left: 0;
   }
 
+  /* At least 16px, or iOS Safari zooms the page when the box takes focus. */
   .site-search-input {
     width: 100%;
+    font-size: max(16px, 1rem);
   }
 
+  /* The list starts at the bottom of the box, not below the padding around it.
+     site-search.ts sets its max-height to the room left above the keyboard (#493), and
+     reaching its end must not go on to scroll the page behind it. */
   .site-search-results {
+    top: calc(100% - 8px);
     right: 24px;
     left: 24px;
     width: auto;
+    overscroll-behavior: contain;
   }
 }
 
@@ -491,6 +505,13 @@ abbr.glossary-term {
   max-width: 260px;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
   pointer-events: none;
+}
+
+/* A definition opened by a tap takes the taps made on it, which close it. Passed
+   through, a tap would follow whatever link lies hidden underneath. One opened by
+   hover or keyboard focus stays out of the pointer's way. */
+.glossary-popover[data-opened-by-tap] {
+  pointer-events: auto;
 }
 
 .glossary-popover .gt-img {
