@@ -1014,6 +1014,51 @@ export const CHECKS: Check[] = [
       }
     },
   },
+  {
+    // #494: a phone keyboard has no arrow keys, so nothing is ever highlighted, and its
+    // search key sends Enter. That closes the keyboard, by taking focus off the input,
+    // and leaves the results showing.
+    name: 'search on a phone: Enter with no result highlighted leaves the results showing',
+    async run({ page, origin }) {
+      await page.setViewportSize({ width: 360, height: 650 });
+      await page.goto(`${origin}/`, { waitUntil: 'load' });
+      await page.locator('#site-search[data-ready="true"]').waitFor({ state: 'attached' });
+      const input = page.locator('.site-search-input');
+      const results = page.locator('#site-search-results');
+      const inInput = `document.activeElement === document.querySelector('.site-search-input')`;
+      const focusedOption = `document.activeElement?.id ?? ''`;
+
+      // Pressed at once, before the results for the query have arrived.
+      await input.fill('luna');
+      await input.press('Enter');
+      try {
+        await page.waitForFunction(`!(${inInput})`, undefined, { timeout: 5000 });
+      } catch {
+        fail('Enter with no result highlighted left focus in the input, so a phone keeps its keyboard open.');
+      }
+      if (!(await results.isVisible())) fail('Enter with no result highlighted did not leave the results showing.');
+      if (new URL(page.url()).pathname !== '/') fail(`Enter with no result highlighted opened ${page.url()}.`);
+
+      for (const id of ['site-search-option-0', 'site-search-option-1']) {
+        await page.keyboard.press('Tab');
+        const focused = await page.evaluate(focusedOption);
+        if (focused !== id) fail(`Tab after Enter should reach ${id}; focus is on ${JSON.stringify(focused)}.`);
+      }
+
+      await page.keyboard.press('Escape');
+      if (await results.isVisible()) fail('Escape on a result did not close the list.');
+      if (!(await page.evaluate(inInput))) fail('Escape on a result did not return focus to the input.');
+
+      await input.press('Enter');
+      await results.waitFor({ state: 'visible' });
+      await page.mouse.click(5, 640);
+      try {
+        await results.waitFor({ state: 'hidden', timeout: 5000 });
+      } catch {
+        fail('a click outside the search did not close the list that Enter left showing.');
+      }
+    },
+  },
 ];
 
 // ---------------------------------------------------------------------------

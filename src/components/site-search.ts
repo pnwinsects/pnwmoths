@@ -10,6 +10,10 @@
 // aria-activedescendant, Enter opens the highlighted result and Escape closes the list.
 // The results are links with role="option", so a click or middle-click still works.
 //
+// Enter with nothing highlighted, which is what a phone keyboard's search key sends, moves
+// focus from the input to the box around the results. That closes the on-screen keyboard
+// and leaves the results showing, and from there Tab goes through them in order (#494).
+//
 // The Pagefind URL and base URL carry pathPrefix, so base.njk renders them through
 // `| url` into data attributes on #site-search. Vite rewrites script src, not data
 // attributes, so the prefix is applied exactly once.
@@ -72,7 +76,8 @@ export function nextOptionIndex(current: number, count: number, key: 'ArrowDown'
 /**
  * The listbox's options for a set of results. Each is a link with role="option", so a
  * pointer still follows it, but tabindex="-1" keeps it out of the Tab order: in a
- * combobox the arrow keys move through the options and Tab leaves the widget. The
+ * combobox the arrow keys move through the options and Tab leaves the widget. (Only
+ * while focus is on the results themselves, after Enter, are they in the Tab order.) The
  * option's name is its title and its description the excerpt, so a screen reader reads
  * the title first instead of the whole excerpt as one name.
  *
@@ -117,6 +122,11 @@ export async function initSiteSearch(root: ParentNode = document): Promise<void>
 
   const options = (): HTMLElement[] => [...listbox.querySelectorAll<HTMLElement>('[role="option"]')];
   let active = -1;
+
+  /** Whether Tab reaches the options: only once focus has left the input for the results. */
+  const setTabbable = (tabbable: boolean) => {
+    for (const el of options()) el.tabIndex = tabbable ? 0 : -1;
+  };
 
   /** Highlight option `index`, or nothing when it is -1. */
   const setActive = (index: number) => {
@@ -232,6 +242,28 @@ export async function initSiteSearch(root: ParentNode = document): Promise<void>
   };
 
   let debounceTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** The reader has finished typing: take focus off the input and leave the results up. */
+  const finishTyping = async () => {
+    dismissed = false;
+    // Enter can arrive before the results do. Search now, and move once they are in,
+    // because an empty list that is still hidden cannot take focus.
+    if (stale) {
+      clearTimeout(debounceTimer);
+      await doSearch();
+    }
+    // Meanwhile the reader may have typed on, closed the list or left.
+    if (stale || dismissed || document.activeElement !== input) return;
+    if (!input.value.trim()) {
+      input.blur();
+      return;
+    }
+    setOpen(true);
+    setActive(-1);
+    setTabbable(true);
+    resultsEl.focus({ preventScroll: true });
+  };
+
   input.addEventListener('input', () => {
     latest++; // any search already running is now for an old query
     stale = true;
@@ -252,10 +284,10 @@ export async function initSiteSearch(root: ParentNode = document): Promise<void>
         setActive(nextOptionIndex(active, count, e.key));
         return;
       case 'Enter': {
-        const el = options()[active];
-        if (!el || resultsEl.hidden || stale) return;
         e.preventDefault();
-        el.click();
+        const el = options()[active];
+        if (!el || resultsEl.hidden) void finishTyping();
+        else if (!stale) el.click();
         return;
       }
       case 'Escape':
@@ -271,6 +303,19 @@ export async function initSiteSearch(root: ParentNode = document): Promise<void>
     }
   });
 
+  // After Enter, focus is on the results, where the input's keys do not reach.
+  resultsEl.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    input.focus(); // which opens the list, so close it afterwards
+    close();
+  });
+
+  // Tabbing on past the last result leaves the search, so close it.
+  container.addEventListener('focusout', e => {
+    if (e.relatedTarget instanceof Node && !container.contains(e.relatedTarget)) close();
+  });
+
   // Close results on click outside
   document.addEventListener('click', e => {
     if (!(e.target instanceof Element) || !e.target.closest('.site-search')) close();
@@ -279,6 +324,7 @@ export async function initSiteSearch(root: ParentNode = document): Promise<void>
   // Reopen on focus if there's a query
   input.addEventListener('focus', () => {
     dismissed = false;
+    setTabbable(false);
     if (input.value.trim() && (listbox.innerHTML || (emptyEl && !emptyEl.hidden))) setOpen(true);
   });
 }

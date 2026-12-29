@@ -318,6 +318,13 @@ nav a:hover {
   display: none;
 }
 
+/* Where focus goes after Enter with nothing highlighted, and Tab from there. */
+.site-search-results:focus-visible,
+.site-search-result:focus-visible {
+  outline: 2px solid var(--pico-primary);
+  outline-offset: -2px;
+}
+
 .site-search-result {
   display: block;
   padding: 8px 12px;

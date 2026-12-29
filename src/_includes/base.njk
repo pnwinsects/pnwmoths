@@ -96,7 +96,8 @@
            below carries the count. -#}
         <input type="search" class="site-search-input" placeholder="Search…" aria-label="Search site"
           role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="site-search-listbox">
-        <div class="site-search-results" id="site-search-results" hidden>
+        {#- tabindex="-1" so that Enter with nothing highlighted can move focus here (#494). #}
+        <div class="site-search-results" id="site-search-results" role="group" aria-label="Search results" tabindex="-1" hidden>
           <div role="listbox" id="site-search-listbox" aria-label="Search results"></div>
           <p class="site-search-empty" hidden>No results found.</p>
         </div>
