@@ -237,6 +237,13 @@ cost a debugging cycle to discover.
   this, click with `element.click()` inside the page: Playwright's own click scrolls the target
   into view first, so the page leaves from a different position than the one the check recorded.
 
+- **`scrollIntoView` scrolls the page too, not only the box you have in mind.** It scrolls every
+  scrolling ancestor. `pnwm-image-slideshow` called it to keep the current thumbnail in view, and
+  because `updated()` also runs for the first render, every species page opened part-way down on a
+  phone, where the thumbnail strip is below the screen (#492). A desktop window is tall enough
+  that nobody saw it. To move one box, scroll that box: compare the two rectangles and call
+  `scrollBy` on the container. The smoke check loads the page in a phone-sized window.
+
 - **A view transition delays a Lit change by a frame, and that breaks tests holding a
   handle.** `withViewTransition` (`src/components/view-transitions.ts`, ADR 0066) runs a
   change only after the browser has taken its picture of the old page. A test that clicks

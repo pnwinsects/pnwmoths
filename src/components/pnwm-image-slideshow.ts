@@ -254,10 +254,23 @@ export class PnwmImageSlideshow extends LitElement {
   }
 
   updated(changedProperties: PropertyValues): void {
-    if (changedProperties.has('_currentIndex')) {
-      const activeThumb = this.shadowRoot?.querySelector('.thumbnail[aria-current="true"]');
-      activeThumb?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: this._scrollBehavior() });
-    }
+    if (changedProperties.has('_currentIndex')) this._revealActiveThumbnail();
+  }
+
+  /**
+   * Scroll the thumbnail strip, sideways and only as far as needed, until the current photo's
+   * thumbnail is inside it. Not `scrollIntoView`, which also scrolls the page: this runs on the
+   * first render, so on a phone the page opened part-way down (#492).
+   */
+  _revealActiveThumbnail(): void {
+    const strip = this.shadowRoot?.querySelector('.thumbnail-strip');
+    const thumb = strip?.querySelector('.thumbnail[aria-current="true"]');
+    if (!strip || !thumb) return;
+    const view = strip.getBoundingClientRect();
+    const box = thumb.getBoundingClientRect();
+    // How far the thumbnail sticks out: negative to the left, positive to the right.
+    const left = Math.min(0, box.left - view.left) + Math.max(0, box.right - view.right);
+    if (left !== 0) strip.scrollBy({ left, behavior: this._scrollBehavior() });
   }
 
   _handleKeydown(e: KeyboardEvent): void {
