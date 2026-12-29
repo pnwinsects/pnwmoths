@@ -7,8 +7,8 @@
  * Run via `npm run links:report` from `.github/workflows/link-rot.yml`, after a
  * `lychee --format json` run. See docs/adr/0028-link-rot-reporting.md.
  *
- * Why an issue and not a log line: the advisory link check in `production.yml`
- * had been failing on two hosts for days and nobody noticed, because a
+ * Why an issue and not a log line: the advisory link check that `production.yml`
+ * used to run had been failing on two hosts for days and nobody noticed, because a
  * `continue-on-error` step reports to a place with no owner (#261, #263). Issues
  * are this project's authoritative shared surface, and the collaborator who does
  * not use a terminal can see them.

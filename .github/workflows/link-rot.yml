@@ -2,6 +2,9 @@ name: Link rot check
 # Weekly external-link check that reports to a GitHub issue instead of a log
 # nobody reads. See docs/adr/0028-link-rot-reporting.md.
 #
+# This is the only check of outside links. The pull request build checks internal
+# links only (ADR 0069).
+#
 # Deliberately NOT part of pr-check.yml: a third-party host going down is not
 # something a contributor caused or can fix, so it must never turn a PR red
 # (#261, #263). Deliberately not `continue-on-error` inside an existing job
@@ -28,7 +31,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false # no git push here; keep token out of .git/config
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
@@ -60,8 +63,9 @@ jobs:
           fi
           echo "lychee exited $status"
         env:
-          # Authenticates lychee's github.com checks; anonymous runner IPs hit the
-          # API rate limit and get 404s that read as link rot (see pr-check.yml).
+          # lychee checks github.com links through the GitHub API. Without a token
+          # the shared runner IPs exhaust the anonymous rate limit and the API
+          # answers 404, which reads as link rot.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Report to the tracking issue
         run: npm run links:report

@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+> Superseded in part by [0069](0069-pr-build-checks-internal-links-only.md): the pull request check no longer fetches outside links. The decision to keep no cache stands.
+
 ## Context
 
 PR #260's `build` check failed on a link nobody had touched:

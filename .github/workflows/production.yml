@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false # no git push here; keep token out of .git/config
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
@@ -38,9 +38,6 @@ jobs:
         run: npm test
       - name: TS-only invariant guard
         run: bash scripts/check-ts-only.sh
-      - uses: ./.github/actions/install-lychee
-        with:
-          version: '0.23.0'
       # Each day's analytics file never changes once uploaded, so the files
       # downloaded by earlier deploys are kept in the Actions cache and only new
       # or changed ones are fetched. A download that fails does not stop the
@@ -98,13 +95,6 @@ jobs:
       # that the CDN is serving what we just uploaded, not that it works.
       - name: Browser smoke test
         run: npm run smoke:browser
-      - name: Check links (non-blocking)
-        run: npm run build:validate-links
-        continue-on-error: true
-        env:
-          # Authenticates lychee's github.com checks; anonymous runner IPs hit the
-          # API rate limit and get 404s that read as link rot (see pr-check.yml).
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Keep the built site for the deploy job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -140,7 +130,7 @@ jobs:
         with:
           token: ${{ github.token }}
           phase: before setup
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
