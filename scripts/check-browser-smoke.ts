@@ -563,6 +563,48 @@ export const CHECKS: Check[] = [
     },
   },
   {
+    // The map adds its "no records" message to an element Lit does not redraw, so the
+    // message stays until the component takes it away again (#499).
+    name: 'species factsheet: the map says no records match only while none do',
+    async run({ page, origin, slug }) {
+      await page.goto(`${origin}/species/${slug}/`, { waitUntil: 'domcontentloaded' });
+
+      const map = page.locator('pnwm-occurrence-map [role="region"]');
+      const markers = map.locator('path.leaflet-interactive');
+      const message = map.locator('.pnwm-map-empty');
+      const button = map.getByRole('button', { name: 'Return to all records' });
+      await markers.first().waitFor({ state: 'attached' });
+      if ((await message.count()) !== 0) fail('the map opened saying that no records match.');
+
+      // No record lies this high, and a record with no elevation counts as 0 ft.
+      const filters = page.locator('pnwm-filter-bar');
+      await filters.getByLabel('Minimum elevation in feet').fill('15000');
+      try {
+        await message.waitFor({ state: 'visible' });
+      } catch {
+        fail('the filters match no record, but the map does not say so.');
+      }
+      if ((await markers.count()) !== 0) fail('the map says no records match, but still draws markers.');
+      if ((await button.count()) !== 0) fail('the map offers "Return to all records" with none to return to.');
+
+      await filters.getByRole('button', { name: 'Clear filters' }).click();
+      await markers.first().waitFor({ state: 'attached' });
+      try {
+        await message.waitFor({ state: 'detached' });
+      } catch {
+        fail(
+          `the filters were cleared and ${await markers.count()} markers came back, but the map still says\n` +
+            `      ${JSON.stringify((await message.allInnerTexts()).join(' '))}`,
+        );
+      }
+      const plotted = parsePlottedCount((await map.getAttribute('aria-label')) ?? '');
+      if (plotted !== (await markers.count())) {
+        fail(`after clearing the filters the label claims ${plotted} records, but Leaflet drew ${await markers.count()}.`);
+      }
+      if ((await button.count()) !== 1) fail('the records came back without the "Return to all records" button.');
+    },
+  },
+  {
     // Browse's disclosure state is the purest re-render test on the site: the
     // click handler only mutates a Set and calls requestUpdate(), with no data
     // fetch anywhere in the path.
