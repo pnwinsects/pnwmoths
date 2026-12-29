@@ -1,4 +1,5 @@
 import { LitElement, html, css, type PropertyDeclarations, type CSSResult, type TemplateResult } from 'lit';
+import { showTwoFingerHint } from './two-finger-hint.ts';
 
 /**
  * Deep-zoom viewer for photographic plates using OpenSeadragon + Zoomify tiles.
@@ -35,6 +36,7 @@ class PnwmPlateViewer extends LitElement {
   declare prefixUrl: string;
   declare width: number;
   declare height: number;
+  declare _viewer: import('openseadragon').Viewer | undefined;
 
   constructor() {
     super();
@@ -52,7 +54,7 @@ class PnwmPlateViewer extends LitElement {
     const { default: OpenSeadragon } = await import('openseadragon');
     const viewerEl = this.renderRoot.querySelector<HTMLElement>('#viewer');
     if (!viewerEl) return;
-    OpenSeadragon({
+    const viewer = OpenSeadragon({
       element: viewerEl,
       prefixUrl: this.prefixUrl,
       // zoomifytileservice is a valid OSD tile source type at runtime;
@@ -67,6 +69,58 @@ class PnwmPlateViewer extends LitElement {
       minZoomLevel: 0.5,
       defaultZoomLevel: 0,
       showRotationControl: false,
+      // On a touch screen one finger scrolls the page and two move and zoom the plate
+      // (ADR 0068). OpenSeadragon turns this off in its full-page view, where there is
+      // no page to scroll.
+      cooperativeGestures: true,
+    });
+    this._viewer = viewer;
+
+    // The site's own hint replaces OpenSeadragon's, so the map and the plate match.
+    viewer.addHandler('canvas-cooperative-gesture', (event) => {
+      event.preventDefaultAction = true;
+    });
+    const hint = showTwoFingerHint(viewerEl, {
+      message: 'Use two fingers to move the plate',
+      cover: () => viewer.container as HTMLElement,
+      active: () => !viewer.isFullPage(),
+    });
+    // In the full-page view one finger moves the plate, so a hint still up from a swipe
+    // just before would be wrong. The full-screen button raises this event too.
+    viewer.addHandler('full-page', (event) => {
+      if (event.fullPage) hint.hide();
+    });
+    this._keepWheelZoom(viewer, viewerEl);
+  }
+
+  /**
+   * `cooperativeGestures` would also make the mouse wheel zoom only with Ctrl or ⌘ held.
+   * The wheel is left as it was: it zooms the plate and does not scroll the page.
+   */
+  _keepWheelZoom(viewer: import('openseadragon').Viewer, viewerEl: HTMLElement): void {
+    // OpenSeadragon ignores wheel events that follow each other closely, and in this
+    // mode lets those scroll the page.
+    viewerEl.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
+    viewer.addHandler('canvas-scroll', (event) => {
+      // What OpenSeadragon's own handler does with a wheel event when not cooperative.
+      // Its throttle and its preventDefault still run, around this handler.
+      event.preventDefaultAction = true;
+      // Settings the viewer holds but its type declarations leave out.
+      const { zoomPerScroll, gestureSettingsMouse } = viewer as import('openseadragon').Viewer & {
+        zoomPerScroll: number;
+        gestureSettingsMouse: import('openseadragon').GestureSettings;
+      };
+      const { viewport } = viewer;
+      if (!viewport) return;
+      // A plate flipped with the F key is drawn mirrored, so the cursor's place is too.
+      if (viewport.getFlip()) event.position.x = viewport.getContainerSize().x - event.position.x;
+      if (!gestureSettingsMouse.scrollToZoom) return;
+      viewport.zoomBy(
+        Math.pow(zoomPerScroll, event.scroll),
+        // With no point given, it zooms about the centre.
+        gestureSettingsMouse.zoomToRefPoint ? viewport.pointFromPixel(event.position, true) : undefined,
+      );
+      viewport.applyConstraints();
     });
   }
 

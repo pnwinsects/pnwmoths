@@ -3,6 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { loadParquet, filterRecords } from './parquet-cache.ts';
 import { PNW_REGION_RING } from './pnw-region.ts';
+import { showTwoFingerHint } from './two-finger-hint.ts';
 import type { OccurrenceRecord, FilterChangeDetail } from '../types/index.ts';
 
 class PnwmOccurrenceMap extends LitElement {
@@ -25,6 +26,9 @@ class PnwmOccurrenceMap extends LitElement {
   declare _error: unknown;
   declare _map: L.Map | null;
   declare _markerGroup: L.FeatureGroup | null;
+  declare _recordsControl: L.Control | null;
+  /** Ends the listeners added to the map's container, which outlives the map. */
+  declare _touchListeners: AbortController | null;
 
   constructor() {
     super();
@@ -36,6 +40,8 @@ class PnwmOccurrenceMap extends LitElement {
     this._error = null;
     this._map = null;
     this._markerGroup = null;
+    this._recordsControl = null;
+    this._touchListeners = null;
   }
 
   /** Use light DOM so Leaflet can interact with the container directly */
@@ -104,6 +110,7 @@ class PnwmOccurrenceMap extends LitElement {
       }
     } else {
       this._map = L.map(container).setView([46.5, -120.5], 5);
+      this._leaveOneFingerToThePage(this._map);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; <a href="https://openstreetmap.org">OpenStreetMap</a> contributors',
         maxZoom: 19,
@@ -120,6 +127,7 @@ class PnwmOccurrenceMap extends LitElement {
         interactive: false,
       }).addTo(this._map);
       this._markerGroup = L.featureGroup().addTo(this._map);
+      this._recordsControl = this._createRecordsControl();
     }
 
     this._markerGroup!.clearLayers();
@@ -142,8 +150,11 @@ class PnwmOccurrenceMap extends LitElement {
     }
 
     if (markers.length > 0) {
-      this._map!.fitBounds(this._markerGroup!.getBounds().pad(0.1), { maxZoom: 5 });
+      this._fitToRecords();
+      this._recordsControl!.addTo(this._map!);
     } else {
+      // With no records plotted there is nothing to return to.
+      this._recordsControl!.remove();
       // Show empty state
       const emptyMsg = container.querySelector('.pnwm-map-empty');
       if (!emptyMsg) {
@@ -159,7 +170,67 @@ class PnwmOccurrenceMap extends LitElement {
     this._map!.invalidateSize();
   }
 
+  _fitToRecords(): void {
+    this._map!.fitBounds(this._markerGroup!.getBounds().pad(0.1), { maxZoom: 5 });
+  }
+
+  /**
+   * On a touch screen one finger scrolls the page and two move and zoom the map, while a
+   * mouse drags it as before (ADR 0068). A laptop can have both, so this goes by the
+   * pointer in use and not by what the device can do.
+   */
+  _leaveOneFingerToThePage(map: L.Map): void {
+    const container = map.getContainer();
+    // Leaflet's stylesheet would give the browser no touch gestures here while dragging
+    // is on. Two-finger gestures still reach Leaflet, which cancels their touch events.
+    container.style.touchAction = 'pan-x pan-y';
+    // Leaflet's one drag handler serves mouse and touch alike, so it is switched off for
+    // a finger and on again for a mouse, before the handler hears of the press.
+    const chooseDragging = (e: PointerEvent): void => {
+      if (e.pointerType === 'mouse') map.dragging.enable();
+      else map.dragging.disable();
+    };
+    // The container is still there if the component is taken out of the page and put back,
+    // and gets a new map. A listener left from the old one would go on switching the old
+    // map's dragging on, and its handler would take the mouse from the new map.
+    this._touchListeners = new AbortController();
+    const { signal } = this._touchListeners;
+    container.addEventListener('pointerover', chooseDragging, { capture: true, signal });
+    container.addEventListener('pointerdown', chooseDragging, { capture: true, signal });
+    showTwoFingerHint(container, { message: 'Use two fingers to move the map', cover: () => container, signal });
+  }
+
+  /** A button under the zoom buttons that shows all the plotted records again. */
+  _createRecordsControl(): L.Control {
+    const control = new L.Control({ position: 'topleft' });
+    control.onAdd = () => {
+      const bar = L.DomUtil.create('div', 'leaflet-bar pnwm-map-records-control');
+      const button = L.DomUtil.create('a', '', bar);
+      button.href = '#';
+      button.title = 'Return to all records';
+      button.setAttribute('role', 'button');
+      button.setAttribute('aria-label', 'Return to all records');
+      button.innerHTML =
+        '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2">' +
+        '<path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/><circle cx="9" cy="9" r="2" fill="currentColor"/></svg>';
+      L.DomEvent.disableClickPropagation(bar);
+      L.DomEvent.on(button, 'click', (e) => {
+        L.DomEvent.preventDefault(e);
+        this._fitToRecords();
+      });
+      // A link answers Enter but not Space, and a button must answer both.
+      L.DomEvent.on(button, 'keydown', (e) => {
+        if ((e as KeyboardEvent).key !== ' ') return;
+        L.DomEvent.preventDefault(e); // or Space would scroll the page
+        this._fitToRecords();
+      });
+      return bar;
+    };
+    return control;
+  }
+
   disconnectedCallback(): void {
+    this._touchListeners?.abort();
     if (this._map) {
       this._map.remove();
       this._map = null;

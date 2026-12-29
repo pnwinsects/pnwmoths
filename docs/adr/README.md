@@ -76,3 +76,4 @@ product is and who it's for, see [PRODUCT.md](../../PRODUCT.md).
 | [0065](0065-identify-selection-in-the-url.md) | Identify keeps its ticked characters in the URL, each named by its question and state, so a link, a reload or Back shows the same selection | Accepted |
 | [0066](0066-view-transitions.md) | Changes on Identify and Browse, and moves between pages, are shown as view transitions, naming only what is on screen, and nothing moves under reduced motion | Accepted |
 | [0067](0067-photo-viewer-open-state-lives-in-history.md) | The photo viewer is open exactly when the current history entry says so, so Back closes it, and closing it any other way goes back one entry | Accepted |
+| [0068](0068-two-fingers-move-the-map-and-the-plate.md) | On a touch screen one finger scrolls the page and two move the occurrence map or plate viewer, with a hint on a one-finger drag; a mouse behaves as before, and the map has a button back to its records | Accepted |

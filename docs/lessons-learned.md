@@ -880,3 +880,21 @@ cost a debugging cycle to discover.
   (`scripts/check-browser-smoke.ts`), and the DuckDB extension and lychee installs download
   binaries built for a platform. Every workflow now names its image (`ubuntu-26.04`), so a move to
   a newer one is its own pull request with its own CI run.
+
+- **A swipe that starts on a map or viewer scrolls the page only if `touch-action` allows it, and
+  Leaflet and OpenSeadragon both forbid it by default.** Leaflet derives `touch-action` from which
+  of its handlers are enabled, and its one drag handler serves mouse and touch, so switching
+  dragging off to free the page also takes the mouse drag away. OpenSeadragon's
+  `cooperativeGestures` frees the page but also makes the wheel need Ctrl or ⌘
+  ([ADR 0068](adr/0068-two-fingers-move-the-map-and-the-plate.md)).
+
+- **To test a swipe in headless Chromium, send the touches yourself.** In Chromium 159,
+  `Input.synthesizeScrollGesture` moved nothing, even on a page of plain text, so a check built on it
+  reports "the page did not scroll" on fixed and unfixed code alike.
+  `Input.dispatchTouchEvent` (start, several moves, end) scrolls as a finger does. Run a new check
+  against the unfixed build before trusting that it can pass.
+
+- **Playwright's `locator.evaluate` does not call a string that looks like a function.** It returns
+  without touching the element and without an error. Pass a real function, with a structural type for
+  its argument in files that have no DOM types.
+

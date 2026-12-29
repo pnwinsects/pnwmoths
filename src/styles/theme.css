@@ -477,6 +477,14 @@ nav a:hover {
   padding: 0;
 }
 
+/* The map's button for returning to all records, which holds an icon, not a glyph. */
+.pnwm-map-records-control a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
 /* --- Glossary term tooltip --- */
 
 abbr.glossary-term {

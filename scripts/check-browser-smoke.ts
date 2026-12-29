@@ -40,7 +40,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { AddressInfo } from 'node:net';
-import { chromium, type Browser, type BrowserContextOptions, type Locator, type Page } from 'playwright-core';
+import { chromium, type Browser, type BrowserContextOptions, type CDPSession, type Locator, type Page } from 'playwright-core';
 
 const SITE_DIR = resolve(process.env['SITE_DIR'] ?? '_site');
 
@@ -1410,6 +1410,337 @@ export const CHECKS: Check[] = [
     },
   },
 ];
+
+// ---------------------------------------------------------------------------
+// Touch on the occurrence map and the plate viewer (ADR 0068, #489, #490)
+// ---------------------------------------------------------------------------
+
+// A phone: a narrow viewport and a touch screen. The gestures below are sent over the
+// Chrome DevTools Protocol, so they pass through the browser's own touch handling, and
+// whether the page scrolls is decided by `touch-action` exactly as on a real phone.
+const PHONE: BrowserContextOptions = { viewport: { width: 360, height: 700 }, hasTouch: true, isMobile: true };
+
+/** Where a map or plate is looking. */
+interface View {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
+// Neither Leaflet nor OpenSeadragon writes its centre or zoom into the DOM, so this is
+// the one place the checks read a component's own fields.
+const MAP_VIEW = `(() => {
+  const map = document.querySelector('pnwm-occurrence-map')._map;
+  const { lat, lng } = map.getCenter();
+  return { x: lng, y: lat, zoom: map.getZoom() };
+})()`;
+const PLATE_VIEW = `(() => {
+  const viewport = document.querySelector('pnwm-plate-viewer')._viewer.viewport;
+  const { x, y } = viewport.getCenter(true);
+  return { x, y, zoom: viewport.getZoom(true) };
+})()`;
+
+/** Read a view once it has stopped changing, so no animation is still in flight. */
+async function settledView(page: Page, expression: string): Promise<View> {
+  let last = '';
+  for (let tries = 0; tries < 40; tries++) {
+    const now = JSON.stringify(await page.evaluate(expression));
+    if (now === last) return JSON.parse(now) as View;
+    last = now;
+    await page.waitForTimeout(250);
+  }
+  return fail('the view never stopped changing.');
+}
+
+function sameView(a: View, b: View): boolean {
+  return Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.y - b.y) < 1e-6 && Math.abs(a.zoom - b.zoom) < 1e-6;
+}
+
+interface Scrollable {
+  scrollIntoView(options: { block: 'center'; behavior: 'instant' }): void;
+}
+
+const scrollTop = async (page: Page): Promise<number> => (await page.evaluate('window.scrollY')) as number;
+
+/** Scroll `surface` to the middle of the screen and return a point at its centre. */
+async function centreOnScreen(page: Page, surface: Locator): Promise<{ x: number; y: number }> {
+  await surface.evaluate((el: Scrollable) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await page.waitForTimeout(100);
+  const box = await surface.boundingBox();
+  if (!box) return fail('the surface to touch has no box on screen.');
+  return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
+}
+
+interface Finger {
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+}
+
+/**
+ * Put fingers on the screen, move them in steps and lift them.
+ *
+ * `Input.synthesizeScrollGesture` would say this more briefly, but in headless Chromium 159
+ * it moves nothing, even on a page of plain text.
+ */
+async function touch(page: Page, cdp: CDPSession, fingers: Finger[]): Promise<void> {
+  const points = (done: number) => fingers.map(({ from, to }, id) => ({
+    id, x: from.x + (to.x - from.x) * done, y: from.y + (to.y - from.y) * done,
+  }));
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(0) });
+  for (let step = 1; step <= 12; step++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(step / 12) });
+    await page.waitForTimeout(16);
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+
+const hintIn = (surface: Locator): Locator => surface.locator('.pnwm-gesture-hint');
+
+/** The hint counts as shown when a sighted reader could read it, not merely when it exists. */
+async function hintIsShown(surface: Locator): Promise<boolean> {
+  const hint = hintIn(surface);
+  if ((await hint.count()) === 0) return false;
+  return (await hint.getAttribute('data-shown')) !== null;
+}
+
+/**
+ * The behaviour the map and the plate share: one finger scrolls the page and shows the
+ * hint, two fingers zoom and move the surface, and a mouse drags it and zooms it with
+ * the wheel as before. The mouse is used on the same page as the touches, which is a
+ * laptop with both.
+ */
+async function checkGestures(
+  page: Page,
+  surface: Locator,
+  viewExpression: string,
+  name: 'map' | 'plate',
+): Promise<void> {
+  const cdp = await page.context().newCDPSession(page);
+  let at = await centreOnScreen(page, surface);
+  const before = await settledView(page, viewExpression);
+  const top = await scrollTop(page);
+
+  // Upwards, as a reader swipes to go on down the page.
+  await touch(page, cdp, [{ from: at, to: { x: at.x, y: at.y - 200 } }]);
+  const hinted = await hintIsShown(surface);
+  await page.waitForTimeout(600);
+  const scrolled = (await scrollTop(page)) - top;
+  if (scrolled < 150) fail(`a one-finger swipe of 200px on the ${name} scrolled the page by ${scrolled}px.`);
+  if (!sameView(await settledView(page, viewExpression), before)) {
+    fail(`a one-finger swipe moved the ${name}.`);
+  }
+  if (!hinted) fail(`a one-finger swipe on the ${name} showed no hint.`);
+  const text = (await hintIn(surface).textContent()) ?? '';
+  if (text !== `Use two fingers to move the ${name}`) fail(`the hint reads ${JSON.stringify(text)}.`);
+  if ((await hintIn(surface).getAttribute('aria-hidden')) !== 'true') {
+    fail(`the hint is not hidden from screen readers, which would announce it on every swipe.`);
+  }
+  try {
+    await page.waitForFunction(
+      (el: HasAttributes) => el.getAttribute('data-shown') === null,
+      await hintIn(surface).elementHandle(),
+      { timeout: 4000 },
+    );
+  } catch {
+    fail(`the hint on the ${name} did not go away.`);
+  }
+
+  at = await centreOnScreen(page, surface);
+  const dragTop = await scrollTop(page);
+  await touch(page, cdp, [-40, 40].map((dx) => ({
+    from: { x: at.x + dx, y: at.y },
+    to: { x: at.x + dx + 60, y: at.y + 60 },
+  })));
+  const dragged = await settledView(page, viewExpression);
+  if (sameView(dragged, before)) fail(`dragging with two fingers did not move the ${name}.`);
+  if ((await scrollTop(page)) !== dragTop) fail(`dragging the ${name} with two fingers also scrolled the page.`);
+  if (await hintIsShown(surface)) fail(`a two-finger drag showed the one-finger hint on the ${name}.`);
+
+  // A pinch: two fingers moving apart.
+  await touch(page, cdp, [-1, 1].map((side) => ({
+    from: { x: at.x + side * 30, y: at.y },
+    to: { x: at.x + side * 120, y: at.y },
+  })));
+  const pinched = await settledView(page, viewExpression);
+  if (pinched.zoom <= dragged.zoom) fail(`a pinch did not zoom the ${name} (${dragged.zoom} -> ${pinched.zoom}).`);
+  if (await hintIsShown(surface)) fail(`a pinch showed the one-finger hint on the ${name}.`);
+
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.mouse.move(at.x - 60, at.y - 60, { steps: 8 });
+  await page.mouse.up();
+  const mouseDragged = await settledView(page, viewExpression);
+  if (mouseDragged.x === pinched.x && mouseDragged.y === pinched.y) {
+    fail(`a mouse drag no longer moves the ${name} after it has been touched.`);
+  }
+  if (await hintIsShown(surface)) fail(`a mouse drag showed the touch hint on the ${name}.`);
+
+  // Several wheel events close together, as a trackpad sends them: each must be kept
+  // from scrolling the page, including the ones a viewer ignores for arriving too soon.
+  const wheelTop = await scrollTop(page);
+  for (let turn = 0; turn < 4; turn++) await page.mouse.wheel(0, 120);
+  await page.waitForTimeout(300);
+  const wheeled = await settledView(page, viewExpression);
+  if (wheeled.zoom >= mouseDragged.zoom) fail(`the mouse wheel no longer zooms the ${name}.`);
+  if ((await scrollTop(page)) !== wheelTop) fail(`the mouse wheel on the ${name} scrolled the page.`);
+}
+
+/**
+ * A reader can flip a plate left to right with the F key. The wheel must still zoom about
+ * the point under the cursor, not about its mirror image.
+ */
+async function checkFlippedWheelZoom(page: Page, surface: Locator): Promise<void> {
+  await page.evaluate(`(() => {
+    const viewer = document.querySelector('pnwm-plate-viewer')._viewer;
+    viewer.viewport.zoomTo(viewer.viewport.getHomeZoom() * 3, null, true);
+    viewer.viewport.applyConstraints(true);
+    viewer.canvas.focus();
+  })()`);
+  await page.keyboard.press('f');
+  if (!(await page.evaluate(`document.querySelector('pnwm-plate-viewer')._viewer.viewport.getFlip()`))) {
+    fail('pressing F did not flip the plate.');
+  }
+  await centreOnScreen(page, surface);
+  const box = (await surface.boundingBox())!;
+  // A quarter of the way across, so the point and its mirror image are far apart.
+  const offset = { x: Math.round(box.width / 4), y: Math.round(box.height / 2) };
+  // The point of the plate shown there. A flipped viewport draws its own pixels mirrored.
+  const under = `(() => {
+    const { viewport } = document.querySelector('pnwm-plate-viewer')._viewer;
+    const pixel = viewport.getContainerSize();
+    pixel.x -= ${offset.x};
+    pixel.y = ${offset.y};
+    const point = viewport.pointFromPixel(pixel, true);
+    return { x: point.x, y: point.y, zoom: viewport.getZoom(true) };
+  })()`;
+  const before = await settledView(page, under);
+  await page.mouse.move(box.x + offset.x, box.y + offset.y);
+  await page.mouse.wheel(0, -120);
+  const after = await settledView(page, under);
+  if (after.zoom <= before.zoom) fail('the wheel did not zoom the flipped plate.');
+  // In viewport units, where the plate is 1 wide.
+  if (Math.hypot(after.x - before.x, after.y - before.y) > 0.005) {
+    fail(
+      `zooming the flipped plate with the wheel moved the point under the cursor from ` +
+        `${before.x.toFixed(3)}, ${before.y.toFixed(3)} to ${after.x.toFixed(3)}, ${after.y.toFixed(3)}.`,
+    );
+  }
+}
+
+/** In the full-page view one finger moves the plate, so the hint must not stay up there. */
+async function checkFullPageHidesHint(page: Page, surface: Locator): Promise<void> {
+  const cdp = await page.context().newCDPSession(page);
+  const at = await centreOnScreen(page, surface);
+  // Sideways, so the page does not scroll the viewer's buttons off the screen.
+  await touch(page, cdp, [{ from: at, to: { x: at.x + 80, y: at.y } }]);
+  // Held as a handle because the full-page view moves the viewer elsewhere in the page.
+  const hint = (await hintIn(surface).elementHandle())!;
+  if ((await hint.getAttribute('data-shown')) === null) fail('a sideways drag showed no hint.');
+  await surface.locator('[title="Toggle full page"]').tap();
+  // Read at once: left alone, the hint would go by itself after a second and a half.
+  const stillShown = (await hint.getAttribute('data-shown')) !== null;
+  if (!(await page.evaluate(`document.querySelector('.openseadragon-container')?.closest('pnwm-plate-viewer') === null`))) {
+    fail('the full-page button did not open the full-page view.');
+  }
+  if (stillShown) fail('the hint stayed up in the full-page view, where one finger moves the plate.');
+}
+
+const TOUCH_CHECKS: Check[] = [
+  {
+    name: 'touch: one finger scrolls past the occurrence map, two move it, and a control brings the records back',
+    context: PHONE,
+    async run({ page: phone, origin, slug }) {
+      await phone.goto(`${origin}/species/${slug}/`, { waitUntil: 'load' });
+      const map = phone.locator('pnwm-occurrence-map [role="region"]');
+      await map.locator('path.leaflet-interactive').first().waitFor({ state: 'attached' });
+      await centreOnScreen(phone, map);
+      const records = await settledView(phone, MAP_VIEW);
+
+      await checkGestures(phone, map, MAP_VIEW, 'map');
+
+      const control = map.getByRole('button', { name: 'Return to all records' });
+      if ((await control.count()) !== 1) fail('the map has no "Return to all records" button.');
+      // Leaflet rounds a fit to the pixels of the view it starts from, so "the same
+      // view" is allowed to differ by one pixel at this zoom (given in degrees).
+      const pixel = 360 / (256 * 2 ** records.zoom);
+      const requireRecords = async (after: string): Promise<void> => {
+        const view = await settledView(phone, MAP_VIEW);
+        if (view.zoom !== records.zoom || Math.abs(view.x - records.x) > pixel || Math.abs(view.y - records.y) > pixel) {
+          fail(`${after}, "Return to all records" left the map at ${JSON.stringify(view)}, not ${JSON.stringify(records)}.`);
+        }
+      };
+      await control.tap();
+      await requireRecords('After a tap');
+
+      // It says it is a button, so it must answer both of a button's keys.
+      for (const key of ['Enter', 'Space']) {
+        await phone.evaluate(`document.querySelector('pnwm-occurrence-map')._map.panBy([80, 80], { animate: false })`);
+        await control.focus();
+        const top = await scrollTop(phone);
+        await phone.keyboard.press(key);
+        await requireRecords(`After ${key}`);
+        if ((await scrollTop(phone)) !== top) fail(`${key} on "Return to all records" also scrolled the page.`);
+      }
+
+      // A tap is not a drag: it opens the marker's popup and shows no hint.
+      await centreOnScreen(phone, map);
+      await map.locator('path.leaflet-interactive').last().tap({ force: true });
+      await phone.locator('.leaflet-popup').waitFor({ state: 'visible' });
+      if (await hintIsShown(map)) fail('tapping a record marker showed the hint.');
+
+      // Take the component out of the page and put it back, then redraw, which builds a
+      // new map in the same element. Nothing left over from the first map may still act.
+      await phone.evaluate(`(() => {
+        const element = document.querySelector('pnwm-occurrence-map');
+        const { parentNode, nextSibling } = element;
+        element.remove();
+        parentNode.insertBefore(element, nextSibling);
+        element._renderMap();
+      })()`);
+      const at = await centreOnScreen(phone, map);
+      const rebuilt = await settledView(phone, MAP_VIEW);
+      const cdp = await phone.context().newCDPSession(phone);
+      await touch(phone, cdp, [{ from: at, to: { x: at.x, y: at.y - 200 } }]);
+      const hints = await hintIn(map).count();
+      if (hints !== 1) fail(`the rebuilt map has ${hints} hints over it, not one.`);
+      await centreOnScreen(phone, map);
+      await phone.mouse.move(at.x, at.y);
+      await phone.mouse.down();
+      await phone.mouse.move(at.x - 60, at.y - 60, { steps: 8 });
+      await phone.mouse.up();
+      if (sameView(await settledView(phone, MAP_VIEW), rebuilt)) {
+        fail('after the map was rebuilt and then touched, a mouse drag no longer moves it.');
+      }
+    },
+  },
+  {
+    name: 'touch: one finger scrolls past the plate, two move it',
+    context: PHONE,
+    async run({ page: phone, origin }) {
+      const slug = readdirSync(join(SITE_DIR, 'plates'), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .sort()[0];
+      if (!slug) fail('the build has no plate pages.');
+      await phone.goto(`${origin}/plates/${slug}/`, { waitUntil: 'load' });
+      // The tiles are blocked like every other CDN request. The viewer is given the
+      // plate's size, so it opens and can be moved and zoomed without them.
+      await phone.waitForFunction(`document.querySelector('pnwm-plate-viewer')._viewer?.isOpen()`);
+      // Zoom in first: a plate that only just fits its viewer has nowhere to be dragged.
+      await phone.evaluate(`(() => {
+        const viewport = document.querySelector('pnwm-plate-viewer')._viewer.viewport;
+        viewport.zoomTo(viewport.getHomeZoom() * 3, null, true);
+        viewport.applyConstraints(true);
+      })()`);
+      const surface = phone.locator('pnwm-plate-viewer #viewer');
+      await checkGestures(phone, surface, PLATE_VIEW, 'plate');
+      await checkFlippedWheelZoom(phone, surface);
+      await checkFullPageHidesHint(phone, surface);
+    },
+  },
+];
+
+CHECKS.push(...TOUCH_CHECKS);
 
 // ---------------------------------------------------------------------------
 // Runner
