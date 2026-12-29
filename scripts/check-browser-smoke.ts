@@ -40,7 +40,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { AddressInfo } from 'node:net';
-import { chromium, type Browser, type Locator, type Page } from 'playwright-core';
+import { chromium, type Browser, type BrowserContextOptions, type CDPSession, type Locator, type Page } from 'playwright-core';
 
 const SITE_DIR = resolve(process.env['SITE_DIR'] ?? '_site');
 
@@ -300,8 +300,12 @@ export function isCancelledPageFade(err: Error): boolean {
  * local bytes rather than to allow real network — same-origin makes that a
  * path mapping, not an origin override.
  */
-async function openPage(browser: Browser, origin: string): Promise<{ page: Page; errors: Error[] }> {
-  const page = await browser.newPage();
+async function openPage(
+  browser: Browser,
+  origin: string,
+  options?: BrowserContextOptions,
+): Promise<{ page: Page; errors: Error[] }> {
+  const page = await browser.newPage(options);
   page.setDefaultTimeout(TIMEOUT_MS);
   const errors: Error[] = [];
   page.on('pageerror', (err) => { if (!isCancelledPageFade(err)) errors.push(err); });
@@ -984,6 +988,221 @@ export const CHECKS: Check[] = [
     },
   },
 ];
+
+// ---------------------------------------------------------------------------
+// Touch on the occurrence map (ADR 0068, #489)
+// ---------------------------------------------------------------------------
+
+// A phone: a narrow viewport and a touch screen. The gestures below are sent over the
+// Chrome DevTools Protocol, so they pass through the browser's own touch handling, and
+// whether the page scrolls is decided by `touch-action` exactly as on a real phone.
+const PHONE: BrowserContextOptions = { viewport: { width: 360, height: 700 }, hasTouch: true, isMobile: true };
+
+/** Where a map or plate is looking. */
+interface View {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
+// Neither Leaflet nor OpenSeadragon writes its centre or zoom into the DOM, so this is
+// the one place the checks read a component's own fields.
+const MAP_VIEW = `(() => {
+  const map = document.querySelector('pnwm-occurrence-map')._map;
+  const { lat, lng } = map.getCenter();
+  return { x: lng, y: lat, zoom: map.getZoom() };
+})()`;
+/** Read a view once it has stopped changing, so no animation is still in flight. */
+async function settledView(page: Page, expression: string): Promise<View> {
+  let last = '';
+  for (let tries = 0; tries < 40; tries++) {
+    const now = JSON.stringify(await page.evaluate(expression));
+    if (now === last) return JSON.parse(now) as View;
+    last = now;
+    await page.waitForTimeout(250);
+  }
+  return fail('the view never stopped changing.');
+}
+
+function sameView(a: View, b: View): boolean {
+  return Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.y - b.y) < 1e-6 && Math.abs(a.zoom - b.zoom) < 1e-6;
+}
+
+interface Scrollable {
+  scrollIntoView(options: { block: 'center'; behavior: 'instant' }): void;
+}
+
+const scrollTop = async (page: Page): Promise<number> => (await page.evaluate('window.scrollY')) as number;
+
+/** Scroll `surface` to the middle of the screen and return a point at its centre. */
+async function centreOnScreen(page: Page, surface: Locator): Promise<{ x: number; y: number }> {
+  await surface.evaluate((el: Scrollable) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await page.waitForTimeout(100);
+  const box = await surface.boundingBox();
+  if (!box) return fail('the surface to touch has no box on screen.');
+  return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
+}
+
+interface Finger {
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+}
+
+/**
+ * Put fingers on the screen, move them in steps and lift them.
+ *
+ * `Input.synthesizeScrollGesture` would say this more briefly, but in headless Chromium 159
+ * it moves nothing, even on a page of plain text.
+ */
+async function touch(page: Page, cdp: CDPSession, fingers: Finger[]): Promise<void> {
+  const points = (done: number) => fingers.map(({ from, to }, id) => ({
+    id, x: from.x + (to.x - from.x) * done, y: from.y + (to.y - from.y) * done,
+  }));
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(0) });
+  for (let step = 1; step <= 12; step++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(step / 12) });
+    await page.waitForTimeout(16);
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+
+const hintIn = (surface: Locator): Locator => surface.locator('.pnwm-gesture-hint');
+
+/** The hint counts as shown when a sighted reader could read it, not merely when it exists. */
+async function hintIsShown(surface: Locator): Promise<boolean> {
+  const hint = hintIn(surface);
+  if ((await hint.count()) === 0) return false;
+  return (await hint.getAttribute('data-shown')) !== null;
+}
+
+/**
+ * What a reader expects of a surface they can move: one finger scrolls the page and shows the
+ * hint, two fingers zoom and move the surface, and a mouse drags it and zooms it with
+ * the wheel as before. The mouse is used on the same page as the touches, which is a
+ * laptop with both.
+ */
+async function checkGestures(
+  page: Page,
+  surface: Locator,
+  viewExpression: string,
+  name: 'map',
+): Promise<void> {
+  const cdp = await page.context().newCDPSession(page);
+  let at = await centreOnScreen(page, surface);
+  const before = await settledView(page, viewExpression);
+  const top = await scrollTop(page);
+
+  // Upwards, as a reader swipes to go on down the page.
+  await touch(page, cdp, [{ from: at, to: { x: at.x, y: at.y - 200 } }]);
+  const hinted = await hintIsShown(surface);
+  await page.waitForTimeout(600);
+  const scrolled = (await scrollTop(page)) - top;
+  if (scrolled < 150) fail(`a one-finger swipe of 200px on the ${name} scrolled the page by ${scrolled}px.`);
+  if (!sameView(await settledView(page, viewExpression), before)) {
+    fail(`a one-finger swipe moved the ${name}.`);
+  }
+  if (!hinted) fail(`a one-finger swipe on the ${name} showed no hint.`);
+  const text = (await hintIn(surface).textContent()) ?? '';
+  if (text !== `Use two fingers to move the ${name}`) fail(`the hint reads ${JSON.stringify(text)}.`);
+  if ((await hintIn(surface).getAttribute('aria-hidden')) !== 'true') {
+    fail(`the hint is not hidden from screen readers, which would announce it on every swipe.`);
+  }
+  try {
+    await page.waitForFunction(
+      (el: HasAttributes) => el.getAttribute('data-shown') === null,
+      await hintIn(surface).elementHandle(),
+      { timeout: 4000 },
+    );
+  } catch {
+    fail(`the hint on the ${name} did not go away.`);
+  }
+
+  at = await centreOnScreen(page, surface);
+  const dragTop = await scrollTop(page);
+  await touch(page, cdp, [-40, 40].map((dx) => ({
+    from: { x: at.x + dx, y: at.y },
+    to: { x: at.x + dx + 60, y: at.y + 60 },
+  })));
+  const dragged = await settledView(page, viewExpression);
+  if (sameView(dragged, before)) fail(`dragging with two fingers did not move the ${name}.`);
+  if ((await scrollTop(page)) !== dragTop) fail(`dragging the ${name} with two fingers also scrolled the page.`);
+  if (await hintIsShown(surface)) fail(`a two-finger drag showed the one-finger hint on the ${name}.`);
+
+  // A pinch: two fingers moving apart.
+  await touch(page, cdp, [-1, 1].map((side) => ({
+    from: { x: at.x + side * 30, y: at.y },
+    to: { x: at.x + side * 120, y: at.y },
+  })));
+  const pinched = await settledView(page, viewExpression);
+  if (pinched.zoom <= dragged.zoom) fail(`a pinch did not zoom the ${name} (${dragged.zoom} -> ${pinched.zoom}).`);
+  if (await hintIsShown(surface)) fail(`a pinch showed the one-finger hint on the ${name}.`);
+
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.mouse.move(at.x - 60, at.y - 60, { steps: 8 });
+  await page.mouse.up();
+  const mouseDragged = await settledView(page, viewExpression);
+  if (mouseDragged.x === pinched.x && mouseDragged.y === pinched.y) {
+    fail(`a mouse drag no longer moves the ${name} after it has been touched.`);
+  }
+  if (await hintIsShown(surface)) fail(`a mouse drag showed the touch hint on the ${name}.`);
+
+  // Several wheel events close together, as a trackpad sends them: each must be kept
+  // from scrolling the page, including the ones a viewer ignores for arriving too soon.
+  const wheelTop = await scrollTop(page);
+  for (let turn = 0; turn < 4; turn++) await page.mouse.wheel(0, 120);
+  await page.waitForTimeout(300);
+  const wheeled = await settledView(page, viewExpression);
+  if (wheeled.zoom >= mouseDragged.zoom) fail(`the mouse wheel no longer zooms the ${name}.`);
+  if ((await scrollTop(page)) !== wheelTop) fail(`the mouse wheel on the ${name} scrolled the page.`);
+}
+
+/** Run a check's body on a phone-sized touch screen, in a page of its own. */
+async function onPhone(page: Page, origin: string, body: (phone: Page) => Promise<void>): Promise<void> {
+  const { page: phone, errors } = await openPage(page.context().browser()!, origin, PHONE);
+  try {
+    await body(phone);
+  } finally {
+    await phone.close();
+  }
+  if (errors.length > 0) fail(`the page threw: ${errors[0]!.message.split('\n')[0]}`);
+}
+
+const TOUCH_CHECKS: Check[] = [
+  {
+    name: 'touch: one finger scrolls past the occurrence map, two move it, and a control brings the records back',
+    async run({ page, origin, slug }) {
+      await onPhone(page, origin, async (phone) => {
+        await phone.goto(`${origin}/species/${slug}/`, { waitUntil: 'load' });
+        const map = phone.locator('pnwm-occurrence-map [role="region"]');
+        await map.locator('path.leaflet-interactive').first().waitFor({ state: 'attached' });
+        await centreOnScreen(phone, map);
+        const records = await settledView(phone, MAP_VIEW);
+
+        await checkGestures(phone, map, MAP_VIEW, 'map');
+
+        const control = map.getByRole('button', { name: 'Return to all records' });
+        if ((await control.count()) !== 1) fail('the map has no "Return to all records" button.');
+        await control.tap();
+        const returned = await settledView(phone, MAP_VIEW);
+        // Leaflet rounds a fit to the pixels of the view it starts from, so "the same
+        // view" is allowed to differ by one pixel at this zoom (given in degrees).
+        const pixel = 360 / (256 * 2 ** records.zoom);
+        if (returned.zoom !== records.zoom || Math.abs(returned.x - records.x) > pixel || Math.abs(returned.y - records.y) > pixel) {
+          fail(`"Return to all records" left the map at ${JSON.stringify(returned)}, not ${JSON.stringify(records)}.`);
+        }
+
+        // A tap is not a drag: it opens the marker's popup and shows no hint.
+        await centreOnScreen(phone, map);
+        await map.locator('path.leaflet-interactive').last().tap({ force: true });
+        await phone.locator('.leaflet-popup').waitFor({ state: 'visible' });
+        if (await hintIsShown(map)) fail('tapping a record marker showed the hint.');
+      });
+    },
+  },
+];
+
+CHECKS.push(...TOUCH_CHECKS);
 
 // ---------------------------------------------------------------------------
 // Runner
