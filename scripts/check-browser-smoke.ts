@@ -990,7 +990,7 @@ export const CHECKS: Check[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// Touch on the occurrence map (ADR 0068, #489)
+// Touch on the occurrence map and the plate viewer (ADR 0068, #489, #490)
 // ---------------------------------------------------------------------------
 
 // A phone: a narrow viewport and a touch screen. The gestures below are sent over the
@@ -1012,6 +1012,12 @@ const MAP_VIEW = `(() => {
   const { lat, lng } = map.getCenter();
   return { x: lng, y: lat, zoom: map.getZoom() };
 })()`;
+const PLATE_VIEW = `(() => {
+  const viewport = document.querySelector('pnwm-plate-viewer')._viewer.viewport;
+  const { x, y } = viewport.getCenter(true);
+  return { x, y, zoom: viewport.getZoom(true) };
+})()`;
+
 /** Read a view once it has stopped changing, so no animation is still in flight. */
 async function settledView(page: Page, expression: string): Promise<View> {
   let last = '';
@@ -1076,7 +1082,7 @@ async function hintIsShown(surface: Locator): Promise<boolean> {
 }
 
 /**
- * What a reader expects of a surface they can move: one finger scrolls the page and shows the
+ * The behaviour the map and the plate share: one finger scrolls the page and shows the
  * hint, two fingers zoom and move the surface, and a mouse drags it and zooms it with
  * the wheel as before. The mouse is used on the same page as the touches, which is a
  * laptop with both.
@@ -1085,7 +1091,7 @@ async function checkGestures(
   page: Page,
   surface: Locator,
   viewExpression: string,
-  name: 'map',
+  name: 'map' | 'plate',
 ): Promise<void> {
   const cdp = await page.context().newCDPSession(page);
   let at = await centreOnScreen(page, surface);
@@ -1197,6 +1203,29 @@ const TOUCH_CHECKS: Check[] = [
         await map.locator('path.leaflet-interactive').last().tap({ force: true });
         await phone.locator('.leaflet-popup').waitFor({ state: 'visible' });
         if (await hintIsShown(map)) fail('tapping a record marker showed the hint.');
+      });
+    },
+  },
+  {
+    name: 'touch: one finger scrolls past the plate, two move it',
+    async run({ page, origin }) {
+      const slug = readdirSync(join(SITE_DIR, 'plates'), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .sort()[0];
+      if (!slug) fail('the build has no plate pages.');
+      await onPhone(page, origin, async (phone) => {
+        await phone.goto(`${origin}/plates/${slug}/`, { waitUntil: 'load' });
+        // The tiles are blocked like every other CDN request. The viewer is given the
+        // plate's size, so it opens and can be moved and zoomed without them.
+        await phone.waitForFunction(`document.querySelector('pnwm-plate-viewer')._viewer?.isOpen()`);
+        // Zoom in first: a plate that only just fits its viewer has nowhere to be dragged.
+        await phone.evaluate(`(() => {
+          const viewport = document.querySelector('pnwm-plate-viewer')._viewer.viewport;
+          viewport.zoomTo(viewport.getHomeZoom() * 3, null, true);
+          viewport.applyConstraints(true);
+        })()`);
+        await checkGestures(phone, phone.locator('pnwm-plate-viewer #viewer'), PLATE_VIEW, 'plate');
       });
     },
   },
