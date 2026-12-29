@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+> Superseded in part by [0069](0069-pr-build-checks-internal-links-only.md): the weekly run is now the only check of outside links. The pull request check is offline and the advisory check in `production.yml` is gone.
+
 ## Context
 
 [ADR 0027](0027-no-link-check-cache.md) left external link checking in two places: blocking in

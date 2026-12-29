@@ -18,7 +18,7 @@
     "build:check-unpublished": "node scripts/check-unpublished.ts",
     "build:check-derivatives": "node scripts/check-derivatives.ts",
     "build:pagefind": "pagefind --site _site",
-    "build:validate-links": "lychee --config lychee.toml --root-dir _site '_site/**/*.html'",
+    "build:validate-links": "lychee --offline --config lychee.toml --root-dir _site '_site/**/*.html'",
     "links:check-json": "lychee --config lychee.toml --root-dir _site --format json --output link-report.json '_site/**/*.html'",
     "links:report": "node scripts/report-link-rot.ts",
     "build:check-weight": "node scripts/check-page-weight.ts",
