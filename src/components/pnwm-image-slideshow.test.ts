@@ -155,7 +155,7 @@ describe('_syncViewer', () => {
       _destroyViewer: PnwmImageSlideshow.prototype._destroyViewer,
       _usesOsd: PnwmImageSlideshow.prototype._usesOsd,
       _buildDziUrl: PnwmImageSlideshow.prototype._buildDziUrl,
-      shadowRoot: { querySelector: () => ({}) },
+      shadowRoot: { querySelector: () => ({ contains: () => false }) },
       updateComplete: Promise.resolve(true),
     };
     await PnwmImageSlideshow.prototype._syncViewer.call(ctx);
@@ -178,7 +178,7 @@ describe('_syncViewer', () => {
       _currentImage: PnwmImageSlideshow.prototype._currentImage,
       _destroyViewer: PnwmImageSlideshow.prototype._destroyViewer,
       _usesOsd: PnwmImageSlideshow.prototype._usesOsd,
-      shadowRoot: { querySelector: () => ({}) },
+      shadowRoot: { querySelector: () => ({ contains: () => false }) },
       updateComplete: Promise.resolve(true),
     };
     await assert.rejects(() => PnwmImageSlideshow.prototype._syncViewer.call(ctx), stopped);
@@ -203,7 +203,7 @@ describe('_syncViewer', () => {
       _destroyViewer: PnwmImageSlideshow.prototype._destroyViewer,
       _usesOsd: PnwmImageSlideshow.prototype._usesOsd,
       _buildDziUrl: PnwmImageSlideshow.prototype._buildDziUrl,
-      shadowRoot: { querySelector: () => ({}) },
+      shadowRoot: { querySelector: () => ({ contains: () => false }) },
       updateComplete: rendered,
     };
     const first = PnwmImageSlideshow.prototype._syncViewer.call(ctx);
@@ -228,7 +228,7 @@ describe('_syncViewer', () => {
       _destroyViewer: PnwmImageSlideshow.prototype._destroyViewer,
       _usesOsd: PnwmImageSlideshow.prototype._usesOsd,
       _buildDziUrl: PnwmImageSlideshow.prototype._buildDziUrl,
-      shadowRoot: { querySelector: () => ({}) },
+      shadowRoot: { querySelector: () => ({ contains: () => false }) },
       updateComplete: rendered,
     };
     const pending = PnwmImageSlideshow.prototype._syncViewer.call(ctx);
