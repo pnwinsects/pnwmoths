@@ -48,8 +48,8 @@ jobs:
       # is no browser download step.
       - name: Browser smoke test
         run: npm run smoke:browser
+      # Requests each photograph the pull request adds and fails if the CDN does
+      # not have it (scripts/check-new-photos.ts, #506).
       - name: Check new CDN image URLs
         if: steps.changed-data.outputs.any_changed == 'true'
-        run: |
-          python3 .github/scripts/check-cdn-urls.py
-          lychee --timeout 20 --max-retries 3 --accept '100..=103,200..=299,429' new-image-urls.txt
+        run: npm run verify:new-photos
