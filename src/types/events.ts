@@ -5,12 +5,14 @@
 export interface FilterChangeDetail {
   state: string;
   recordType: string;
-  yearMin: number;
-  yearMax: number;
+  // A year or elevation limit that is absent does not apply. The filter bar leaves one
+  // out while its slider handle is at its end.
+  yearMin?: number;
+  yearMax?: number;
   county: string;
   collection: string;
-  elevationMin: number;
-  elevationMax: number;
+  elevationMin?: number;
+  elevationMax?: number;
 }
 
 // KeyFilterChangeDetail (Phase 40) — distinct from FilterChangeDetail; no inheritance (event-bus isolation)
