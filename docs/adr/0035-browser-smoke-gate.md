@@ -141,6 +141,11 @@ production upload.**
 viewer is opened on a tiled photograph. It does not require any tile to load.** Of the three options
 in the issue, this is the second.
 
+The check answers each `.dzi` request itself, with a few lines of XML describing a small photograph.
+The requests for tiles stay blocked, like every other outside request. Before
+[#509](https://github.com/pnwinsects/pnwmoths/issues/509) the description was blocked too, so the
+viewer the check looked at had failed to open and was showing OpenSeadragon's error message.
+
 It asserts, in order: the canvas appears; the viewer asks for the shown photograph's `.dzi` file;
 the zoom in, zoom out and home buttons have their pictures, which the fixture serves from
 `/osd-images/`; "Next photo" makes the same viewer, not a rebuilt one, ask for the next `.dzi` file;
@@ -164,8 +169,20 @@ Why no tiles:
 - Letting requests through to the CDN would let a brief CDN fault fail a pull request.
 
 So the check does not show that a reader sees a moth. It would pass with tiles that are missing,
-corrupt or refused by the CDN's cross-origin rules, and it says nothing about what the viewer shows
-when a tile set cannot be opened.
+corrupt or refused by the CDN's cross-origin rules.
+
+**A second check promises what a reader gets when a description cannot be loaded**
+([ADR 0013](0013-highres-osd-dzi.md), amendment of 2026-12-29). It fails chosen `.dzi` requests and
+requires, in order: the photograph whose description failed is shown as a plain image, with no
+OpenSeadragon viewer or message; "Next photo" still opens the next one in OpenSeadragon; "Previous
+photo" shows the failed one plain again without asking for its description; the close button closes
+the viewer, and opening it again tries the description again; Escape closes it; and a description
+that fails after the reader has stepped on changes nothing about the photograph then showing. When
+the viewer is destroyed with focus on its canvas, by a step or by a failure, focus stays inside the
+lightbox. It
+does not cover a description that loads and tiles that then fail: the reader of such a photograph
+sees an empty dark box with the zoom buttons, the caption and the previous, next and close
+buttons.
 
 **What the gate covers now.** The list under Consequences dates from 2026-08-16. As of this
 amendment, for the components it named:

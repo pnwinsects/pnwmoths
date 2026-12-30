@@ -41,7 +41,7 @@ import { extname, join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { AddressInfo } from 'node:net';
 import { parquetReadObjects } from 'hyparquet';
-import { chromium, type Browser, type BrowserContextOptions, type CDPSession, type Locator, type Page } from 'playwright-core';
+import { chromium, type Browser, type BrowserContextOptions, type CDPSession, type Locator, type Page, type Route } from 'playwright-core';
 
 const SITE_DIR = resolve(process.env['SITE_DIR'] ?? '_site');
 
@@ -424,9 +424,11 @@ export function isCancelledPageFade(err: Error): boolean {
  * images broken, a state production never has. No assertion here may depend on
  * a CDN image having loaded. The deep-zoom check is the nearest to that limit:
  * it requires that the viewer is constructed and not that tiles load (ADR 0035,
- * amendment of 2026-12-29). If a check ever needs the bytes, the fix is to
- * FULFIL the request from local ones rather than to allow real network —
- * same-origin makes that a path mapping, not an origin override.
+ * amendment of 2026-12-29). The deep-zoom checks do answer one kind of CDN
+ * request themselves, a tile set's `.dzi` description. If a check ever needs other
+ * bytes, the fix is likewise to FULFIL the request from local ones rather than to
+ * allow real network — same-origin makes that a path mapping, not an origin
+ * override.
  */
 async function openPage(
   browser: Browser,
@@ -496,6 +498,82 @@ interface Thumbnail extends Box {
 
 function fail(message: string): never {
   throw new SmokeFailure(message);
+}
+
+/**
+ * A Deep Zoom description of a small photograph. The deep-zoom checks answer every `.dzi`
+ * request with it, so that the viewer can open a tile set; the tiles stay blocked.
+ */
+const TILE_DESCRIPTION = `<?xml version="1.0" encoding="UTF-8"?>
+<Image xmlns="http://schemas.microsoft.com/deepzoom/2008" Format="webp" Overlap="0" TileSize="256">
+  <Size Width="1000" Height="800"/>
+</Image>`;
+
+/** Answer one `.dzi` request with `TILE_DESCRIPTION`. The page reads it from another origin. */
+function fulfillDescription(route: Route): Promise<void> {
+  return route.fulfill({
+    contentType: 'application/xml',
+    headers: { 'access-control-allow-origin': '*' },
+    body: TILE_DESCRIPTION,
+  });
+}
+
+/**
+ * What the two deep-zoom checks share: the species factsheet with the most deep-zoom
+ * photographs, and ways to wait for what its viewer asks for and shows.
+ */
+async function openDeepZoomSpecies(page: Page, origin: string) {
+  const requested: string[] = [];
+  page.on('request', (request) => requested.push(request.url()));
+
+  const slug = pickDeepZoomSpeciesSlug(SITE_DIR);
+  await page.goto(`${origin}/species/${slug}/`, { waitUntil: 'load' });
+  const slideshow = page.locator('pnwm-image-slideshow');
+  const container = slideshow.locator('#osd-viewer .openseadragon-container');
+  const cdn = await slideshow.getAttribute('cdn-base-url');
+  const figures = slideshow.locator(':scope > figure > img');
+  const descriptor = async (nth: number): Promise<string> =>
+    new URL(`${cdn}/${await figures.nth(nth).getAttribute('data-tiles-path')}.dzi`).href;
+  // `since` is `requested.length` as it was before the action under test: the same
+  // photograph is opened more than once, and requests from an earlier time must not count.
+  const waitForRequest = async (
+    since: number,
+    matches: (url: string) => boolean,
+    failure: string,
+  ): Promise<void> => {
+    const deadline = Date.now() + TIMEOUT_MS;
+    while (!requested.slice(since).some(matches)) {
+      if (Date.now() > deadline) {
+        const asked = requested.slice(since).filter((r) => r.endsWith('.dzi'));
+        fail(`${failure}\n      It asked for: ${JSON.stringify(asked)}`);
+      }
+      await page.waitForTimeout(50);
+    }
+  };
+
+  return {
+    requested,
+    slug,
+    slideshow,
+    trigger: slideshow.locator('.slide-trigger'),
+    container,
+    figures,
+    descriptor,
+    expectCanvas: async (when: string): Promise<void> => {
+      try {
+        await container.locator('.openseadragon-canvas canvas').waitFor({ state: 'visible' });
+      } catch {
+        fail(`${when}, the viewer holds no OpenSeadragon canvas: the deep-zoom viewer was not constructed.`);
+      }
+    },
+    expectRequest: (url: string, since: number, when: string): Promise<void> =>
+      waitForRequest(since, (r) => r === url, `${when}, the viewer never asked for ${url}.`),
+    // A viewer asks for tiles only once it has opened the tile set.
+    expectOpened: async (nth: number, since: number, when: string): Promise<void> => {
+      const tiles = (await descriptor(nth)).replace(/\.dzi$/, '_files/');
+      await waitForRequest(since, (r) => r.startsWith(tiles), `${when}, the viewer never opened photograph ${nth + 1}.`);
+    },
+  };
 }
 
 /**
@@ -1305,43 +1383,21 @@ export const CHECKS: Check[] = [
     // component, from a library it loads only when asked, so a frozen or broken component
     // leaves an empty box. The requirement is that the viewer is constructed and asks for
     // the right tiles, NOT that any tile loads: the tiles are on the CDN, which the fixture
-    // blocks, and a page only offers tiles the upload manifest records as uploaded.
+    // blocks, and a page only offers tiles the upload manifest records as uploaded. The
+    // check answers each `.dzi` request itself, since a viewer whose description fails
+    // gives way to a plain image (the next check).
     name: 'deep zoom: a tiled photograph opens in OpenSeadragon, and an untiled one as a plain image',
     async run({ page, origin }) {
-      const requested: string[] = [];
-      page.on('request', (request) => requested.push(request.url()));
+      await page.route('**/*.dzi', fulfillDescription);
+      const { requested, slug, slideshow, trigger, container, descriptor, expectCanvas, expectRequest, expectOpened } =
+        await openDeepZoomSpecies(page, origin);
 
-      const slideshow = page.locator('pnwm-image-slideshow');
-      const trigger = slideshow.locator('.slide-trigger');
-      const container = slideshow.locator('#osd-viewer .openseadragon-container');
-      const expectCanvas = async (when: string): Promise<void> => {
-        try {
-          await container.locator('.openseadragon-canvas canvas').waitFor({ state: 'visible' });
-        } catch {
-          fail(`${when}, the viewer holds no OpenSeadragon canvas: the deep-zoom viewer was not constructed.`);
-        }
-      };
-
-      const slug = pickDeepZoomSpeciesSlug(SITE_DIR);
-      await page.goto(`${origin}/species/${slug}/`, { waitUntil: 'load' });
-      const cdn = await slideshow.getAttribute('cdn-base-url');
-      const tiles = slideshow.locator(':scope > figure > img[data-tiles-path]');
-      const descriptor = async (nth: number): Promise<string> =>
-        new URL(`${cdn}/${await tiles.nth(nth).getAttribute('data-tiles-path')}.dzi`).href;
-      const expectRequest = async (url: string, when: string): Promise<void> => {
-        const deadline = Date.now() + TIMEOUT_MS;
-        while (!requested.includes(url)) {
-          if (Date.now() > deadline) {
-            fail(`${when}, the viewer never asked for ${url}.\n      It asked for: ${
-              JSON.stringify(requested.filter((r) => r.endsWith('.dzi')))}`);
-          }
-          await page.waitForTimeout(50);
-        }
-      };
-
+      let since = requested.length;
       await trigger.click();
       await expectCanvas(`opening the viewer on ${slug}`);
-      await expectRequest(await descriptor(0), `opening the viewer on ${slug}`);
+      await expectRequest(await descriptor(0), since, `opening the viewer on ${slug}`);
+      // A step before the viewer has opened replaces it, so wait before testing that a step reuses it.
+      await expectOpened(0, since, `opening the viewer on ${slug}`);
       // The viewer's own element, held so that later steps can tell whether the viewer on
       // screen is this one or another. A count of one cannot.
       const first = await container.elementHandle();
@@ -1363,8 +1419,9 @@ export const CHECKS: Check[] = [
       }
 
       // Stepping points the one viewer at the next photograph.
+      since = requested.length;
       await slideshow.locator('.lightbox-next').click();
-      await expectRequest(await descriptor(1), 'after "Next photo"');
+      await expectRequest(await descriptor(1), since, 'after "Next photo"');
       const viewers = await container.count();
       if (viewers !== 1) fail(`after "Next photo" there are ${viewers} OpenSeadragon viewers, not 1.`);
       if (!(await isFirst())) fail(`"Next photo" replaced the OpenSeadragon viewer instead of reusing it.`);
@@ -1380,7 +1437,7 @@ export const CHECKS: Check[] = [
 
       const plain = pickPlainPhotoSpeciesSlug(SITE_DIR);
       await page.goto(`${origin}/species/${plain}/`, { waitUntil: 'load' });
-      requested.length = 0;
+      since = requested.length;
       await trigger.click();
       try {
         // Attached, not visible: the photograph is on the CDN, so it never loads here.
@@ -1391,10 +1448,144 @@ export const CHECKS: Check[] = [
       if ((await slideshow.locator('#osd-viewer, .openseadragon-container').count()) !== 0) {
         fail(`${plain} has no deep-zoom photographs, but the viewer built a deep-zoom viewer.`);
       }
-      const asked = requested.filter((url) => url.endsWith('.dzi'));
+      const asked = requested.slice(since).filter((url) => url.endsWith('.dzi'));
       if (asked.length > 0) {
         fail(`${plain} has no deep-zoom photographs, but the viewer asked for ${asked.join(', ')}.`);
       }
+    },
+  },
+  {
+    // #509: when a tile set's description cannot be loaded (a CDN fault, or tiles missing
+    // from the CDN), the reader gets the plain photograph and not OpenSeadragon's own
+    // error message.
+    name: 'deep zoom: a tiled photograph whose description does not load is shown as a plain image',
+    async run({ page, origin }) {
+      // Which `.dzi` requests fail, and one that is held back until the check fails it.
+      const broken = new Set<string>();
+      let held = '';
+      let failHeld: (() => Promise<void>) | null = null;
+      await page.route('**/*.dzi', (route) => {
+        const url = route.request().url();
+        if (url === held) {
+          failHeld = () => route.abort();
+          return;
+        }
+        return broken.has(url) ? route.abort() : fulfillDescription(route);
+      });
+      const { requested, slug, slideshow, trigger, figures, descriptor, expectCanvas, expectRequest, expectOpened } =
+        await openDeepZoomSpecies(page, origin);
+      const lightbox = slideshow.locator('.lightbox');
+      const plainImage = lightbox.locator(':scope > img');
+      const osd = slideshow.locator('#osd-viewer, .openseadragon-container, .openseadragon-message');
+      const next = slideshow.locator('.lightbox-next');
+      const previous = slideshow.locator('.lightbox-prev');
+      const close = slideshow.locator('.lightbox-close');
+
+      const failHeldDescription = async (): Promise<void> => {
+        const deadline = Date.now() + TIMEOUT_MS;
+        while (!failHeld) {
+          if (Date.now() > deadline) fail('the slow description request was never made.');
+          await page.waitForTimeout(50);
+        }
+        await (failHeld as () => Promise<void>)();
+      };
+
+      const expectPlain = async (nth: number, when: string): Promise<void> => {
+        try {
+          await plainImage.waitFor({ state: 'attached' });
+        } catch {
+          fail(`${when}, the viewer did not show photograph ${nth + 1} of ${slug} as a plain image.\n      ` +
+            `It reads: ${JSON.stringify((await lightbox.innerText()).trim())}`);
+        }
+        const shown = await plainImage.getAttribute('src');
+        const wanted = await figures.nth(nth).getAttribute('src');
+        if (shown !== wanted) fail(`${when}, the viewer shows ${shown}, not ${wanted}.`);
+        const left = await osd.count();
+        if (left !== 0) fail(`${when}, the viewer still holds ${left} OpenSeadragon element(s).`);
+      };
+      const expectDeepZoom = async (nth: number, since: number, when: string): Promise<void> => {
+        await expectCanvas(when);
+        await expectOpened(nth, since, when);
+        if ((await plainImage.count()) !== 0) fail(`${when}, the viewer also shows a plain image.`);
+      };
+
+      broken.add(await descriptor(0));
+      let since = requested.length;
+      await trigger.click();
+      await expectRequest(await descriptor(0), since, `opening the viewer on ${slug}`);
+      await expectPlain(0, 'when the first description failed');
+
+      since = requested.length;
+      await next.click();
+      await expectDeepZoom(1, since, 'after "Next photo" from the failed photograph');
+
+      // A step that destroys the viewer must not drop focus held inside it onto <body>.
+      const canvas = slideshow.locator('#osd-viewer .openseadragon-canvas');
+      const expectFocusInLightbox = async (when: string): Promise<void> => {
+        const inside = await page.evaluate(`(() => {
+          const root = document.querySelector('pnwm-image-slideshow').shadowRoot;
+          return root.querySelector('.lightbox').contains(root.activeElement);
+        })()`);
+        if (!inside) fail(`${when}, focus left the viewer for the page behind it.`);
+      };
+      await canvas.focus();
+      await page.keyboard.press('ArrowLeft');
+      await expectPlain(0, 'after the left arrow key from the deep-zoom canvas');
+      await expectFocusInLightbox('after stepping from the focused canvas to a plain photograph');
+      since = requested.length;
+      await next.click();
+      await expectDeepZoom(1, since, 'after "Next photo" from the failed photograph, a second time');
+
+      // Within one opening the failed photograph stays plain and is not asked for again.
+      since = requested.length;
+      await previous.click();
+      await expectPlain(0, 'after "Previous photo" back to the failed photograph');
+      if (requested.slice(since).includes(await descriptor(0))) {
+        fail('stepping back to the failed photograph asked for its description again.');
+      }
+      await close.click();
+      await lightbox.waitFor({ state: 'detached' });
+
+      // Opening the viewer again tries again.
+      broken.clear();
+      since = requested.length;
+      await trigger.click();
+      await expectRequest(await descriptor(0), since, 'opening the viewer again');
+      await expectDeepZoom(0, since, 'opening the viewer again after a failure');
+      await page.keyboard.press('Escape');
+      await lightbox.waitFor({ state: 'detached' });
+
+      // A description that fails after the reader has stepped on changes nothing.
+      held = await descriptor(0);
+      since = requested.length;
+      await trigger.click();
+      await expectRequest(held, since, 'opening the viewer with a slow description');
+      await canvas.focus();
+      since = requested.length;
+      await page.keyboard.press('ArrowRight');
+      await expectDeepZoom(1, since, 'after the right arrow key from a photograph still loading');
+      await expectFocusInLightbox('after stepping from the focused canvas of a viewer still loading');
+      await failHeldDescription();
+      // Give the failure time to reach the page.
+      await page.waitForTimeout(500);
+      const messages = await slideshow.locator('.openseadragon-message').count();
+      if (messages !== 0 || (await plainImage.count()) !== 0) {
+        fail('the first photograph failing after "Next photo" changed what the viewer shows for the second.');
+      }
+      await expectCanvas('after the earlier photograph failed');
+
+      // The failure itself destroys the viewer too.
+      await close.click();
+      await lightbox.waitFor({ state: 'detached' });
+      await page.reload({ waitUntil: 'load' });
+      failHeld = null;
+      since = requested.length;
+      await trigger.click();
+      await expectRequest(held, since, 'opening the viewer on the slow description again');
+      await canvas.focus();
+      await failHeldDescription();
+      await expectPlain(0, 'when the description failed with the canvas focused');
+      await expectFocusInLightbox('when the description failed with the canvas focused');
     },
   },
   {
