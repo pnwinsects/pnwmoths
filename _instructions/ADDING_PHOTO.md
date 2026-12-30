@@ -132,7 +132,9 @@ gh pr create --fill
 ```
 
 The `main` branch is protected: it takes changes only through a pull request whose
-build check passes. `gh pr create` opens one; merge it from the PR page (or with
+build check passes. That check also asks the CDN for each photograph your pull request
+adds, and fails with the address of any that is not there (step 2 did not happen, or the
+filename in the row differs from the one uploaded). `gh pr create` opens one; merge it from the PR page (or with
 `gh pr merge`) once the check is green, and the site deploys automatically. The
 date suffix just keeps each branch name unique, so the same command works every time.
 `gh` is the GitHub CLI — see [CONTRIBUTING.md](../CONTRIBUTING.md) for installing and
