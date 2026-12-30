@@ -1,7 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { filterRecords } from './parquet-cache.ts';
-import type { OccurrenceRecord } from '../types/index.ts';
+import './pnwm-filter-bar.ts';
+import type { OccurrenceRecord, FilterChangeDetail } from '../types/index.ts';
 
 describe('filterRecords edge cases', () => {
   const records = [
@@ -26,26 +27,18 @@ describe('filterRecords edge cases', () => {
     assert.equal(first?.year, 2010);
   });
 
-  it('handles records with null year when yearMin is set', () => {
-    // null year < yearMin check: null < 2000 is false in JS (null coerces to 0)
-    // filterRecords uses != null check so null year passes through yearMin/yearMax
-    const result = filterRecords(records, { yearMin: 2000, yearMax: 2020 });
-    // records with null year: year < yearMin => null < 2000 => true => filtered out
-    // Actually we need to check the behavior: null < 2000 is true in JS
-    // So null year records should be excluded when yearMin is set
-    const hasNull = result.some(r => r.year === null);
-    // null < 2000 is true in JS so null records get filtered out by yearMin check
-    assert.equal(hasNull, false);
-  });
-
-  it('handles records with undefined year when yearMin is set', () => {
-    // undefined year: undefined < 2000 is false (NaN comparison)
-    // So undefined year records pass through year range filters
-    const result = filterRecords(records, { yearMin: 2000, yearMax: 2020 });
-    const hasUndefined = result.some(r => r.year === undefined);
-    // undefined < 2000 is false, undefined > 2020 is false, so undefined passes through
-    assert.equal(hasUndefined, true);
-  });
+  // A record with no year cannot be shown to lie inside a range, so any year limit
+  // hides it. Which slider positions send a limit is tested with the filter bar below.
+  for (const [name, limits] of [
+    ['a lower year limit', { yearMin: 2000 }],
+    ['an upper year limit', { yearMax: 2020 }],
+  ] as const) {
+    it(`hides records with a null or undefined year under ${name}`, () => {
+      const result = filterRecords(records, limits);
+      assert.ok(result.length > 0);
+      assert.ok(result.every(r => r.year != null));
+    });
+  }
 
   it('state + recordType combined, no year filter', () => {
     const result = filterRecords(records, { state: 'OR', recordType: 'photograph' });
@@ -61,15 +54,12 @@ describe('filterRecords edge cases', () => {
 
   it('yearMin only filter', () => {
     const result = filterRecords(records, { yearMin: 2010 });
-    assert.ok(result.every(r => r.year === undefined || (r.year != null && r.year >= 2010)));
+    assert.deepEqual(result.map(r => r.year), [2010, 2015, 2025]);
   });
 
   it('yearMax only filter', () => {
     const result = filterRecords(records, { yearMax: 2010 });
-    // null year: (null as number) > 2010 => 0 > 2010 => false => NOT filtered out
-    // undefined year: (undefined as number) > 2010 => NaN > 2010 => false => NOT filtered out
-    // Non-null years > 2010 are filtered out
-    assert.ok(result.every(r => r.year == null || r.year <= 2010));
+    assert.deepEqual(result.map(r => r.year), [2010, 2005, 1999]);
   });
 });
 
@@ -107,34 +97,26 @@ describe('filterRecords — geo and elevation dimensions', () => {
     assert.equal(result.length, geoRecords.length);
   });
 
-  it('filters by elevationMin', () => {
-    // 500, 2000, 5000 pass; 100 excluded; null coerces to 0 so 0 < 500 → excluded
+  it('filters by elevationMin, hiding records with no elevation', () => {
     const result = filterRecords(geoRecords, { elevationMin: 500 });
-    assert.ok(result.every(r => r.elevation_ft === null || (r.elevation_ft != null && r.elevation_ft >= 500)));
+    assert.deepEqual(result.map(r => r.elevation_ft), [500, 2000, 5000]);
   });
 
-  it('filters by elevationMax', () => {
-    // 100, 500 pass; 2000, 5000 excluded; null coerces to 0 so 0 <= 1000 → included
+  it('filters by elevationMax, hiding records with no elevation', () => {
     const result = filterRecords(geoRecords, { elevationMax: 1000 });
-    assert.ok(result.every(r => r.elevation_ft === null || (r.elevation_ft != null && r.elevation_ft <= 1000)));
+    assert.deepEqual(result.map(r => r.elevation_ft), [100, 500]);
   });
 
   it('elevation range excludes out-of-range', () => {
     const result = filterRecords(geoRecords, { elevationMin: 200, elevationMax: 3000 });
-    // 500 and 2000 pass; 100 and 5000 excluded; null excluded (0 < 200)
+    // 500 and 2000 pass; 100, 5000 and the record with no elevation are excluded
     assert.equal(result.length, 2);
     assert.ok(result.every(r => r.elevation_ft != null && r.elevation_ft >= 200 && r.elevation_ft <= 3000));
   });
 
-  it('null elevation_ft passes through at default bounds (0, 15000)', () => {
-    const result = filterRecords(geoRecords, { elevationMin: 0, elevationMax: 15000 });
-    // null < 0 → false; null > 15000 → false; null record passes
-    assert.ok(result.some(r => r.elevation_ft === null));
-  });
-
   it('combined county + collection + elevation', () => {
     const result = filterRecords(geoRecords, {
-      county: 'King', collection: 'UW', elevationMin: 0, elevationMax: 500,
+      county: 'King', collection: 'UW', elevationMax: 500,
     });
     assert.equal(result.length, 1);
     const [first] = result;
@@ -186,5 +168,90 @@ describe('filterRecords — compound state:county keys (ISSUE-133)', () => {
   it('a compound key naming a state/county pair with no matching records returns empty', () => {
     const result = filterRecords(crossStateRecords, { county: 'ID:Lincoln' });
     assert.equal(result.length, 0);
+  });
+});
+
+describe('the filter bar\'s year and elevation sliders', () => {
+  const thisYear = new Date().getFullYear();
+  // Records that lie outside the sliders' ends, or have no value to compare.
+  const records = [
+    { year: null, elevation_ft: 100 },
+    { year: 1899, elevation_ft: 100 },
+    { year: thisYear + 1, elevation_ft: 100 },
+    { year: 2000, elevation_ft: null },
+    { year: 2000, elevation_ft: -10 },
+    { year: 2000, elevation_ft: 15200 },
+  ] as unknown as OccurrenceRecord[];
+
+  interface Bar {
+    dispatchEvent(event: CustomEvent<FilterChangeDetail>): boolean;
+    _onStateChange(e: unknown): void;
+    _onYearMinChange(e: unknown): void;
+    _onYearMaxChange(e: unknown): void;
+    _onElevationMinChange(e: unknown): void;
+    _onElevationMaxChange(e: unknown): void;
+    _onClearFilters(e: unknown): void;
+  }
+
+  /** A filter bar, and a function that gives the records its last change leaves showing. */
+  function makeBar(): { bar: Bar; shown: () => OccurrenceRecord[] } {
+    const Bar = customElements.get('pnwm-filter-bar') as unknown as new () => Bar;
+    const bar = new Bar();
+    let detail: FilterChangeDetail | null = null;
+    bar.dispatchEvent = (event) => { detail = event.detail; return true; };
+    return { bar, shown: () => { assert.ok(detail); return filterRecords(records, detail); } };
+  }
+
+  const input = (value: string | number) => ({ target: { value: String(value) }, preventDefault() {} });
+
+  it('limits nothing when a filter other than a slider changes', () => {
+    const { bar, shown } = makeBar();
+    bar._onStateChange(input('all'));
+    assert.deepEqual(shown(), records);
+  });
+
+  it('brings every record back on "Clear filters"', () => {
+    const { bar, shown } = makeBar();
+    bar._onYearMinChange(input(1950));
+    bar._onElevationMaxChange(input(5000));
+    bar._onClearFilters(input(''));
+    assert.deepEqual(shown(), records);
+  });
+
+  it('limits nothing once a moved handle is back at its end', () => {
+    const { bar, shown } = makeBar();
+    bar._onYearMinChange(input(1950));
+    bar._onYearMinChange(input(1900));
+    bar._onYearMaxChange(input(1950));
+    bar._onYearMaxChange(input(thisYear));
+    bar._onElevationMinChange(input(500));
+    bar._onElevationMinChange(input(0));
+    bar._onElevationMaxChange(input(500));
+    bar._onElevationMaxChange(input(15000));
+    assert.deepEqual(shown(), records);
+  });
+
+  it('keeps records before 1900 while only the upper year handle has moved', () => {
+    const { bar, shown } = makeBar();
+    bar._onYearMaxChange(input(1950));
+    assert.deepEqual(shown().map(r => r.year), [1899]);
+  });
+
+  it('keeps records after this year while only the lower year handle has moved', () => {
+    const { bar, shown } = makeBar();
+    bar._onYearMinChange(input(2001));
+    assert.deepEqual(shown().map(r => r.year), [thisYear + 1]);
+  });
+
+  it('keeps records below 0 ft while only the upper elevation handle has moved', () => {
+    const { bar, shown } = makeBar();
+    bar._onElevationMaxChange(input(0));
+    assert.deepEqual(shown().map(r => r.elevation_ft), [-10]);
+  });
+
+  it('keeps records above 15,000 ft while only the lower elevation handle has moved', () => {
+    const { bar, shown } = makeBar();
+    bar._onElevationMinChange(input(200));
+    assert.deepEqual(shown().map(r => r.elevation_ft), [15200]);
   });
 });
