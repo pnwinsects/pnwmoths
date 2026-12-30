@@ -54,7 +54,9 @@ derivatives are emitted as plain `.webp`/`.jpg` paths instead of `…?width=530`
 exclude now covers all 17,000 of them. Their existence is proven offline against the committed
 `data/image-derivatives.csv` manifest by `scripts/check-derivatives.ts`, per
 [ADR 0017](0017-reproducible-committed-artifacts.md) — the manifest answers the question exactly,
-where 23,172 HEAD requests would fail the build on any network blip. A stale `.lycheecache` from the
+where 23,172 HEAD requests would fail the build on any network blip. (The pull request build does
+request the few originals a pull request adds, with
+[`check-new-photos.ts`](../../scripts/check-new-photos.ts), which does not use lychee.) A stale `.lycheecache` from the
 Optimizer era still holds 11,806 entries, 11,772 of them CDN images, which is why the cache *looks*
 valuable until it is measured against a current build.
 
