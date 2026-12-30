@@ -1403,6 +1403,15 @@ export const CHECKS: Check[] = [
       const previous = slideshow.locator('.lightbox-prev');
       const close = slideshow.locator('.lightbox-close');
 
+      const failHeldDescription = async (): Promise<void> => {
+        const deadline = Date.now() + TIMEOUT_MS;
+        while (!failHeld) {
+          if (Date.now() > deadline) fail('the slow description request was never made.');
+          await page.waitForTimeout(50);
+        }
+        await (failHeld as () => Promise<void>)();
+      };
+
       const expectPlain = async (nth: number, when: string): Promise<void> => {
         try {
           await plainImage.waitFor({ state: 'attached' });
@@ -1430,6 +1439,22 @@ export const CHECKS: Check[] = [
       await next.click();
       await expectDeepZoom(1, 'after "Next photo" from the failed photograph');
 
+      // A step that destroys the viewer must not drop focus held inside it onto <body>.
+      const canvas = slideshow.locator('#osd-viewer .openseadragon-canvas');
+      const expectFocusInLightbox = async (when: string): Promise<void> => {
+        const inside = await page.evaluate(`(() => {
+          const root = document.querySelector('pnwm-image-slideshow').shadowRoot;
+          return root.querySelector('.lightbox').contains(root.activeElement);
+        })()`);
+        if (!inside) fail(`${when}, focus left the viewer for the page behind it.`);
+      };
+      await canvas.focus();
+      await page.keyboard.press('ArrowLeft');
+      await expectPlain(0, 'after the left arrow key from the deep-zoom canvas');
+      await expectFocusInLightbox('after stepping from the focused canvas to a plain photograph');
+      await next.click();
+      await expectDeepZoom(1, 'after "Next photo" from the failed photograph, a second time');
+
       // Within one opening the failed photograph stays plain and is not asked for again.
       requested.length = 0;
       await previous.click();
@@ -1454,14 +1479,11 @@ export const CHECKS: Check[] = [
       requested.length = 0;
       await trigger.click();
       await expectRequest(held, 'opening the viewer with a slow description');
-      await next.click();
-      await expectDeepZoom(1, 'after "Next photo" from a photograph still loading');
-      const deadline = Date.now() + TIMEOUT_MS;
-      while (!failHeld) {
-        if (Date.now() > deadline) fail('the slow description request was never made.');
-        await page.waitForTimeout(50);
-      }
-      await (failHeld as () => Promise<void>)();
+      await canvas.focus();
+      await page.keyboard.press('ArrowRight');
+      await expectDeepZoom(1, 'after the right arrow key from a photograph still loading');
+      await expectFocusInLightbox('after stepping from the focused canvas of a viewer still loading');
+      await failHeldDescription();
       // Give the failure time to reach the page.
       await page.waitForTimeout(500);
       const messages = await slideshow.locator('.openseadragon-message').count();
@@ -1469,6 +1491,19 @@ export const CHECKS: Check[] = [
         fail('the first photograph failing after "Next photo" changed what the viewer shows for the second.');
       }
       await expectCanvas('after the earlier photograph failed');
+
+      // The failure itself destroys the viewer too.
+      await close.click();
+      await lightbox.waitFor({ state: 'detached' });
+      await page.reload({ waitUntil: 'load' });
+      failHeld = null;
+      requested.length = 0;
+      await trigger.click();
+      await expectRequest(held, 'opening the viewer on the slow description again');
+      await canvas.focus();
+      await failHeldDescription();
+      await expectPlain(0, 'when the description failed with the canvas focused');
+      await expectFocusInLightbox('when the description failed with the canvas focused');
     },
   },
   {

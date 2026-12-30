@@ -466,8 +466,7 @@ export class PnwmImageSlideshow extends LitElement {
     const stale = (): boolean => generation !== this._syncGeneration || !this._lightboxOpen;
     if (!this._lightboxOpen) return;
     if (!this._usesOsd()) {
-      this._osdViewer?.destroy();
-      this._osdViewer = null;
+      this._destroyViewer();
       return;
     }
     await this.updateComplete;
@@ -479,10 +478,7 @@ export class PnwmImageSlideshow extends LitElement {
     // A viewer is re-pointed only once it has opened what it was last asked for. While a
     // request is still out it is replaced instead: in OpenSeadragon 6.1 a viewer given a
     // second tile set can still report the first one's failure, over the second.
-    if (this._osdViewer && !this._osdViewer.isOpen()) {
-      this._osdViewer.destroy();
-      this._osdViewer = null;
-    }
+    if (this._osdViewer && !this._osdViewer.isOpen()) this._destroyViewer();
     if (this._osdViewer) {
       this._osdTilesPath = current.tilesPath;
       // OSD open() accepts a DZI URL string at runtime; the string overload is declared in src/types/openseadragon.d.ts
@@ -516,11 +512,22 @@ export class PnwmImageSlideshow extends LitElement {
    * OpenSeadragon's own error message along with the viewer.
    */
   _tilesFailed(): void {
-    const viewerEl = this.shadowRoot?.querySelector('#osd-viewer');
-    // Destroying the viewer would drop focus held inside it onto <body>.
-    const hadFocus = viewerEl?.contains(this.shadowRoot?.activeElement ?? null) ?? false;
     this._failedTiles = new Set([...this._failedTiles, this._osdTilesPath]);
     void this._syncViewer();
+  }
+
+  /**
+   * Destroy the deep-zoom viewer while the lightbox stays open. Focus held inside the
+   * viewer (its canvas or a zoom button) would fall to <body>, so it goes to the close
+   * button. Closing the lightbox does not come through here: it returns focus to the opener.
+   */
+  _destroyViewer(): void {
+    if (!this._osdViewer) return;
+    const viewerEl = this.shadowRoot?.querySelector('#osd-viewer');
+    // `document.activeElement` would be this component, not the element inside it.
+    const hadFocus = viewerEl?.contains(this.shadowRoot?.activeElement ?? null) ?? false;
+    this._osdViewer.destroy();
+    this._osdViewer = null;
     if (hadFocus) this.shadowRoot?.querySelector<HTMLElement>('.lightbox-close')?.focus();
   }
 

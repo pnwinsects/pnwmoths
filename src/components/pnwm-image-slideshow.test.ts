@@ -135,6 +135,7 @@ describe('_syncViewer', () => {
       _lightboxOpen: true, highResAvailable: true, _failedTiles: new Set<string>(), _currentIndex: 1, _syncGeneration: 0,
       _images: [slide({ tilesPath: 'species-tiles/x/A-D' }), slide()],
       _osdViewer: { destroy: () => { destroyed = true; } },
+      _destroyViewer: PnwmImageSlideshow.prototype._destroyViewer,
       _currentImage: PnwmImageSlideshow.prototype._currentImage,
       _usesOsd: PnwmImageSlideshow.prototype._usesOsd,
       updateComplete: Promise.resolve(true),
@@ -151,6 +152,7 @@ describe('_syncViewer', () => {
       _images: [slide({ tilesPath: 'species-tiles/x/A-D' }), slide({ tilesPath: 'species-tiles/x/A-V' })],
       _osdViewer: { isOpen: () => true, open: (url: string) => { opened = url; } },
       _currentImage: PnwmImageSlideshow.prototype._currentImage,
+      _destroyViewer: PnwmImageSlideshow.prototype._destroyViewer,
       _usesOsd: PnwmImageSlideshow.prototype._usesOsd,
       _buildDziUrl: PnwmImageSlideshow.prototype._buildDziUrl,
       shadowRoot: { querySelector: () => ({}) },
@@ -174,6 +176,7 @@ describe('_syncViewer', () => {
         destroy: () => { throw stopped; },
       },
       _currentImage: PnwmImageSlideshow.prototype._currentImage,
+      _destroyViewer: PnwmImageSlideshow.prototype._destroyViewer,
       _usesOsd: PnwmImageSlideshow.prototype._usesOsd,
       shadowRoot: { querySelector: () => ({}) },
       updateComplete: Promise.resolve(true),
@@ -197,6 +200,7 @@ describe('_syncViewer', () => {
       _images: [slide({ tilesPath: 'species-tiles/x/A-D' }), slide()],
       _osdViewer: { isOpen: () => true, open: () => { opened++; }, destroy: () => {} },
       _currentImage: PnwmImageSlideshow.prototype._currentImage,
+      _destroyViewer: PnwmImageSlideshow.prototype._destroyViewer,
       _usesOsd: PnwmImageSlideshow.prototype._usesOsd,
       _buildDziUrl: PnwmImageSlideshow.prototype._buildDziUrl,
       shadowRoot: { querySelector: () => ({}) },
@@ -221,6 +225,7 @@ describe('_syncViewer', () => {
       _images: [slide({ tilesPath: 'species-tiles/x/A-D' })],
       _osdViewer: { isOpen: () => true, open: () => { opened++; }, destroy: () => {} },
       _currentImage: PnwmImageSlideshow.prototype._currentImage,
+      _destroyViewer: PnwmImageSlideshow.prototype._destroyViewer,
       _usesOsd: PnwmImageSlideshow.prototype._usesOsd,
       _buildDziUrl: PnwmImageSlideshow.prototype._buildDziUrl,
       shadowRoot: { querySelector: () => ({}) },
@@ -238,45 +243,60 @@ describe('_tilesFailed', () => {
   const images = [slide({ tilesPath: 'species-tiles/x/A-D' }), slide({ tilesPath: 'species-tiles/x/A-V' })];
   const usesOsd = (ctx: object, _currentIndex: number) =>
     PnwmImageSlideshow.prototype._usesOsd.call({ ...ctx, _currentIndex });
-  const failingContext = (focused: object | null, inViewer: object | null) => {
+  const failingContext = () => {
     let synced = 0;
-    let refocused = 0;
     const ctx = {
       highResAvailable: true, _images: images, _currentImage: PnwmImageSlideshow.prototype._currentImage,
       _currentIndex: 0, _osdTilesPath: 'species-tiles/x/A-D', _failedTiles: new Set<string>(),
       _syncViewer: async () => { synced++; },
-      shadowRoot: {
-        activeElement: focused,
-        querySelector: (selector: string) => selector === '#osd-viewer'
-          ? { contains: (el: object | null) => el !== null && el === inViewer }
-          : { focus: () => { refocused++; } },
-      },
     };
-    return { ctx, synced: () => synced, refocused: () => refocused };
+    return { ctx, synced: () => synced };
   };
 
   it('shows that photograph as a plain image and leaves the others to their tiles', () => {
-    const { ctx, synced, refocused } = failingContext(null, null);
+    const { ctx, synced } = failingContext();
     PnwmImageSlideshow.prototype._tilesFailed.call(ctx);
     assert.equal(synced(), 1);
     assert.equal(usesOsd(ctx, 0), false);
     assert.equal(usesOsd(ctx, 1), true);
-    assert.equal(refocused(), 0, 'focus outside the viewer stays where it is');
   });
 
   it('puts the failure down to the tile set asked for, not the slide now showing', () => {
-    const { ctx } = failingContext(null, null);
+    const { ctx } = failingContext();
     ctx._currentIndex = 1;
     PnwmImageSlideshow.prototype._tilesFailed.call(ctx);
     assert.equal(usesOsd(ctx, 0), false);
     assert.equal(usesOsd(ctx, 1), true);
   });
+});
+
+describe('_destroyViewer', () => {
+  const inViewer = {};
+  const destroyWithFocusOn = (focused: object | null) => {
+    let destroyed = 0;
+    let refocused = 0;
+    const ctx = {
+      _osdViewer: { destroy: () => { destroyed++; } } as object | null,
+      shadowRoot: {
+        activeElement: focused,
+        querySelector: (selector: string) => selector === '#osd-viewer'
+          ? { contains: (el: object | null) => el === inViewer }
+          : { focus: () => { refocused++; } },
+      },
+    };
+    PnwmImageSlideshow.prototype._destroyViewer.call(ctx);
+    assert.equal(destroyed, 1);
+    assert.equal(ctx._osdViewer, null);
+    return refocused;
+  };
 
   it('moves focus to the close button when it was inside the viewer', () => {
-    const canvas = {};
-    const { ctx, refocused } = failingContext(canvas, canvas);
-    PnwmImageSlideshow.prototype._tilesFailed.call(ctx);
-    assert.equal(refocused(), 1);
+    assert.equal(destroyWithFocusOn(inViewer), 1);
+  });
+
+  it('leaves focus alone when it was outside the viewer', () => {
+    assert.equal(destroyWithFocusOn({}), 0);
+    assert.equal(destroyWithFocusOn(null), 0);
   });
 });
 

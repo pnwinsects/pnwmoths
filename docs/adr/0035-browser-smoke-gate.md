@@ -177,7 +177,9 @@ requires, in order: the photograph whose description failed is shown as a plain 
 OpenSeadragon viewer or message; "Next photo" still opens the next one in OpenSeadragon; "Previous
 photo" shows the failed one plain again without asking for its description; the close button closes
 the viewer, and opening it again tries the description again; Escape closes it; and a description
-that fails after the reader has stepped on changes nothing about the photograph then showing. It
+that fails after the reader has stepped on changes nothing about the photograph then showing. When
+the viewer is destroyed with focus on its canvas, by a step or by a failure, focus stays inside the
+lightbox. It
 does not cover a description that loads and tiles that then fail: the reader of such a photograph
 sees an empty dark box with the zoom buttons, the caption and the previous, next and close
 buttons.
